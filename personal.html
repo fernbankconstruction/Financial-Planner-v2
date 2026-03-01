@@ -1,0 +1,3171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Group Portal">
+<meta name="theme-color" content="#0d1626">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Personal Planner</title>
+<script>
+(function(){
+  var params = new URLSearchParams(window.location.search);
+  var userId = params.get('user') || 'default';
+  window.PP_STORAGE_KEY   = 'personal_planner_v1_' + userId;
+  window.PP_USER_ID       = userId;
+  window.PP_USER_DISPLAY  = decodeURIComponent(params.get('displayName') || userId);
+})();
+</script>
+<script id="planner-data-seed" type="application/json">{"items":[],"itemIdCounter":1,"openingBalance":0,"userName":"","babysteps":{},"loans":[],"loanIdCounter":1,"currentView":"dashboard","appearance":"dark","savedAt":null}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d1117;--surface:#161b22;--surface2:#1c2432;--surface3:#212c3d;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#e6edf3;--text-dim:#8b949e;--text-muted:#484f58;
+  --accent:#2563eb;--accent2:#60a5fa;
+  --green:#059669;--green2:#34d399;--red:#dc2626;--red2:#f87171;
+  --amber:#d97706;--amber2:#fbbf24;--purple:#7c3aed;--purple2:#a78bfa;
+  --teal:#0891b2;--teal2:#22d3ee;
+  --serif:'Instrument Serif',Georgia,serif;
+  --mono:'Geist Mono','IBM Plex Mono',monospace;
+  --shadow:0 4px 24px rgba(0,0,0,0.5);
+}
+[data-theme="light"]{
+  --bg:#f0f4f8;--surface:#ffffff;--surface2:#f8fafc;--surface3:#eef2f7;
+  --border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);
+  --text:#0d1117;--text-dim:#4a5568;--text-muted:#9aa5b4;
+  --shadow:0 4px 24px rgba(0,0,0,0.1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--mono);background:var(--bg);color:var(--text);display:flex;flex-direction:column;transition:background .25s,color .25s}
+input,select,button,textarea{font-family:inherit}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:2px}
+.topbar{height:52px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 14px;flex-shrink:0;z-index:100;transition:background .25s}
+.logo-mark{width:28px;height:28px;background:linear-gradient(135deg,#2563eb,#22d3ee);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:.95rem;font-style:italic;color:#fff;flex-shrink:0}
+.logo-text{font-size:.68rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);flex-shrink:0}
+.topbar-div{width:1px;height:22px;background:var(--border);flex-shrink:0}
+.view-tabs{display:flex;background:var(--bg);border-radius:7px;border:1px solid var(--border);overflow:hidden}
+.view-btn{padding:4px 11px;font-size:.63rem;font-weight:500;letter-spacing:.05em;color:var(--text-dim);background:none;border:none;cursor:pointer;transition:all .15s;white-space:nowrap}
+.view-btn.active{background:var(--accent);color:#fff}
+.view-btn:hover:not(.active){color:var(--text);background:var(--surface3)}
+.spacer{flex:1}
+.tstat{padding:3px 10px;border-radius:6px;background:var(--bg);border:1px solid var(--border)}
+.tstat-label{font-size:.48rem;letter-spacing:.1em;color:var(--text-muted);text-transform:uppercase}
+.tstat-val{font-size:.68rem;font-weight:700}
+.topbar-actions{display:flex;gap:5px;align-items:center}
+.tbtn{padding:5px 10px;border-radius:6px;font-size:.62rem;font-weight:500;color:var(--text-dim);background:none;cursor:pointer;border:1px solid var(--border);white-space:nowrap;transition:all .15s}
+.tbtn:hover{color:var(--text);border-color:var(--border2);background:var(--surface3)}
+.tbtn-p{background:var(--accent);border-color:var(--accent);color:#fff}
+.tbtn-p:hover{background:#1d4ed8;color:#fff}
+.tbtn-g{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.3);color:var(--green2)}
+.tbtn-g:hover{background:rgba(52,211,153,.22)}
+.theme-toggle{width:36px;height:20px;background:var(--surface3);border:1px solid var(--border2);border-radius:10px;cursor:pointer;position:relative;flex-shrink:0;transition:background .2s}
+.theme-toggle::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:var(--text-dim);top:2px;left:2px;transition:transform .2s,background .2s}
+[data-theme="light"] .theme-toggle::after{transform:translateX(16px);background:var(--accent)}
+.app-body{display:flex;flex:1;overflow:hidden}
+.sidebar{width:210px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;transition:background .25s}
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+#cal-area{flex:1;overflow:auto}
+.dp{width:250px;flex-shrink:0;background:var(--surface);border-left:1px solid var(--border);overflow-y:auto}
+.dp.hidden{display:none}
+.sb-sec{flex-shrink:0;border-bottom:1px solid var(--border)}
+.sb-hdr{font-size:.48rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);padding:10px 12px 5px}
+.mini-cal{padding:8px 10px 12px}
+.mini-nav-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mini-title{font-size:.68rem;font-weight:700;color:var(--text)}
+.mini-nav{background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:.8rem;padding:2px 5px;border-radius:4px}
+.mini-nav:hover{color:var(--text);background:var(--surface3)}
+.mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px}
+.mini-dow{font-size:.46rem;color:var(--text-muted);text-align:center;padding:2px 0 4px}
+.mini-day{font-size:.56rem;text-align:center;padding:3px 1px;border-radius:4px;cursor:pointer;color:var(--text-dim);position:relative}
+.mini-day:hover{background:var(--surface3)}
+.mini-day.td{background:var(--accent);color:#fff;font-weight:700}
+.mini-day.ot{color:var(--text-muted)}
+.mini-day.hi::after{content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:var(--accent2)}
+.mini-day.td::after{background:#fff}
+.bal-block{padding:12px}
+.bal-label{font-size:.5rem;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
+.bal-val{font-size:.95rem;font-weight:700}
+.bal-sub{font-size:.52rem;color:var(--text-muted);margin-top:2px}
+.upc-list{overflow-y:auto;max-height:180px}
+.upc-item{display:flex;align-items:center;gap:7px;padding:6px 12px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+.upc-item:hover{background:var(--surface2)}
+.upc-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.upc-name{font-size:.58rem;color:var(--text-dim);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upc-date{font-size:.5rem;color:var(--text-muted);flex-shrink:0}
+.upc-amt{font-size:.6rem;font-weight:700;flex-shrink:0}
+.cal-hdr{height:42px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 14px;flex-shrink:0}
+.cal-nav{background:var(--surface2);border:1px solid var(--border);border-radius:5px;color:var(--text-dim);font-size:.65rem;padding:3px 9px;cursor:pointer;transition:all .15s}
+.cal-nav:hover{color:var(--text);border-color:var(--border2)}
+.cal-lbl{font-size:.8rem;font-weight:700;min-width:130px;text-align:center}
+.cal-td-btn{font-size:.58rem;background:var(--surface2);border:1px solid var(--border);border-radius:5px;color:var(--text-dim);padding:3px 8px;cursor:pointer}
+.cal-dow-row{display:grid;grid-template-columns:repeat(7,1fr);background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+.cal-dow{padding:5px 8px;font-size:.5rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);border-right:1px solid var(--border)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-day{min-height:108px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:5px;overflow:hidden;cursor:pointer;transition:background .1s;position:relative}
+.cal-day:hover{background:var(--surface2)}
+.cal-day.ot{opacity:.35}
+.cal-day.td{background:rgba(37,99,235,.05)}
+.day-num{font-size:.65rem;font-weight:600;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;margin-bottom:3px}
+.cal-day.td .day-num{background:var(--accent);color:#fff}
+.cal-evt{display:flex;align-items:center;gap:4px;padding:2px 5px;border-radius:4px;margin-bottom:2px;font-size:.54rem;cursor:pointer;overflow:hidden}
+.cal-evt-dot{width:4px;height:4px;border-radius:50%;flex-shrink:0}
+.cal-evt-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-evt-amt{font-size:.52rem;color:var(--text-muted);flex-shrink:0}
+.cal-evt.inc{background:rgba(52,211,153,.12);color:var(--green2)}
+.cal-evt.exp{background:rgba(248,113,113,.1);color:var(--red2)}
+.cal-evt.paid{opacity:.45}
+.day-more{font-size:.48rem;color:var(--text-muted);padding:1px 4px}
+.wk-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.wk-col{border-right:1px solid var(--border)}
+.wk-col-hdr{padding:8px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:5;font-size:.55rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);text-align:center}
+.wk-col-hdr .wk-num{font-size:1rem;font-weight:700;color:var(--text);display:block;margin-top:2px}
+.wk-col-hdr.tc .wk-num{color:var(--accent)}
+.dash-wrap{padding:16px;max-width:1200px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;cursor:pointer;transition:border-color .15s,transform .1s}
+.kpi-card:hover{border-color:var(--border2);transform:translateY(-1px)}
+.kpi-label{font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px}
+.kpi-value{font-size:1.3rem;font-weight:700}
+.kpi-sub{font-size:.54rem;color:var(--text-muted);margin-top:3px}
+.dash-row{display:grid;gap:12px;margin-bottom:14px}
+.c2{grid-template-columns:1fr 1fr}
+.dash-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow:hidden}
+.dash-card-t{font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px}
+.bar-chart{display:flex;align-items:flex-end;gap:3px;height:68px}
+.bar-grp{display:flex;align-items:flex-end;gap:1px;flex:1}
+.bar{border-radius:2px 2px 0 0;min-width:3px}
+.i-bar{background:var(--green2);opacity:.8}
+.e-bar{background:var(--red2);opacity:.8}
+.cat-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.cat-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.cat-name{font-size:.58rem;color:var(--text-dim);flex:1}
+.cat-bar-w{width:80px;height:4px;background:var(--surface3);border-radius:2px;overflow:hidden}
+.cat-bar-f{height:100%;border-radius:2px}
+.cat-amt{font-size:.58rem;font-weight:700;min-width:65px;text-align:right}
+.bs-wrap{padding:20px;max-width:860px}
+.bs-top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.bs-title{font-family:var(--serif);font-size:2rem;color:var(--text);line-height:1.1}
+.bs-subtitle{font-size:.58rem;color:var(--text-muted);margin-top:4px;letter-spacing:.06em}
+.bs-pct{font-size:2.2rem;font-weight:700;color:var(--teal2)}
+.bs-pct-lbl{font-size:.52rem;color:var(--text-muted);text-align:right}
+.bs-track{height:6px;background:var(--surface3);border-radius:3px;margin-bottom:20px;overflow:hidden}
+.bs-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--teal2));border-radius:3px;transition:width .6s}
+.bs-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden;transition:border-color .2s}
+.bs-card.active-step{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.bs-card.done-step{border-color:rgba(52,211,153,.35)}
+.bs-card-hdr{display:flex;align-items:center;gap:14px;padding:14px 16px;cursor:pointer;user-select:none}
+.bs-num{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;flex-shrink:0}
+.bs-num.p{background:var(--surface3);color:var(--text-muted)}
+.bs-num.a{background:var(--accent);color:#fff}
+.bs-num.d{background:var(--green);color:#fff}
+.bs-info{flex:1;min-width:0}
+.bs-name{font-size:.73rem;font-weight:700;color:var(--text)}
+.bs-desc{font-size:.57rem;color:var(--text-muted);margin-top:2px;line-height:1.4}
+.bs-badge{font-size:.5rem;font-weight:700;padding:3px 8px;border-radius:20px;letter-spacing:.06em;flex-shrink:0}
+.bs-badge.p{background:var(--surface3);color:var(--text-muted)}
+.bs-badge.a{background:rgba(37,99,235,.15);color:var(--accent2);border:1px solid rgba(37,99,235,.3)}
+.bs-badge.d{background:rgba(16,185,129,.12);color:var(--green2);border:1px solid rgba(16,185,129,.3)}
+.bs-body{padding:0 16px 16px;border-top:1px solid var(--border);display:none}
+.bs-card.ex .bs-body{display:block}
+.bs-tip{font-size:.61rem;color:var(--text-dim);line-height:1.7;margin:12px 0;padding:10px 12px;background:var(--surface2);border-radius:7px;border-left:3px solid var(--accent)}
+.bs-goal-row{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.bs-goal-lbl{font-size:.56rem;color:var(--text-muted);white-space:nowrap}
+.bs-goal-input{background:var(--bg);border:1px solid var(--border2);border-radius:6px;color:var(--text);font-size:.7rem;padding:5px 10px;width:130px;outline:none}
+.bs-goal-input:focus{border-color:var(--accent)}
+.bs-bar-w{height:8px;background:var(--surface3);border-radius:4px;overflow:hidden;margin:6px 0}
+.bs-bar-f{height:100%;border-radius:4px;transition:width .5s}
+.bs-bar-meta{display:flex;justify-content:space-between;font-size:.54rem;color:var(--text-muted)}
+.bs-notes-lbl{font-size:.52rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;margin:12px 0 5px}
+.bs-notes textarea{width:100%;min-height:58px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.6rem;padding:8px;resize:vertical;line-height:1.5;outline:none}
+.bs-notes textarea:focus{border-color:var(--accent)}
+.bs-status-row{display:flex;gap:8px;margin-top:12px}
+.bs-sbtn{flex:1;padding:7px;border-radius:6px;font-size:.58rem;font-weight:700;cursor:pointer;border:1px solid var(--border);background:none;color:var(--text-muted);transition:all .15s;text-transform:uppercase;letter-spacing:.05em}
+.bs-sbtn:hover{background:var(--surface3)}
+.bs-sbtn.sp{background:var(--surface3);border-color:var(--border2);color:var(--text-dim)}
+.bs-sbtn.sa{background:rgba(37,99,235,.15);border-color:rgba(37,99,235,.4);color:var(--accent2)}
+.bs-sbtn.sd{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.4);color:var(--green2)}
+.dp-hdr{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.dp-title{font-size:.58rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted)}
+.dp-close{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.85rem;padding:2px 5px;border-radius:4px}
+.dp-close:hover{color:var(--text);background:var(--surface3)}
+.dp-body{padding:14px 16px}
+.dp-name{font-size:.88rem;font-weight:700;margin-bottom:4px;word-break:break-word}
+.dp-amt{font-size:1.35rem;font-weight:700;margin-bottom:12px}
+.dp-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+.dp-k{font-size:.54rem;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase}
+.dp-v{font-size:.62rem;color:var(--text-dim)}
+.chip{font-size:.5rem;font-weight:700;padding:2px 8px;border-radius:10px;letter-spacing:.06em;text-transform:uppercase}
+.chip.scheduled{background:rgba(37,99,235,.12);color:var(--accent2)}
+.chip.paid{background:rgba(52,211,153,.12);color:var(--green2)}
+.chip.unpaid{background:rgba(239,68,68,.1);color:var(--red2)}
+.chip.overdue{background:rgba(245,158,11,.12);color:var(--amber2)}
+.dp-actions{margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.modal-bg{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-bg.hidden{display:none}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:12px;width:480px;max-width:100%;box-shadow:var(--shadow);max-height:90vh;overflow:hidden;display:flex;flex-direction:column}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border);flex-shrink:0}
+.modal-title{font-size:.78rem;font-weight:700;letter-spacing:.04em}
+.modal-close{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1rem;padding:2px 6px;border-radius:4px}
+.modal-close:hover{color:var(--text);background:var(--surface3)}
+.modal-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--border);flex-shrink:0}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fl{font-size:.54rem;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase}
+.fi,.fs{background:var(--bg);border:1px solid var(--border2);border-radius:7px;color:var(--text);font-size:.75rem;padding:8px 10px;width:100%;outline:none}
+.fi:focus,.fs:focus{border-color:var(--accent)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.type-toggle{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--border2);border-radius:7px;overflow:hidden}
+.type-btn{background:none;border:none;padding:7px;font-size:.65rem;font-weight:700;cursor:pointer;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase;transition:all .15s}
+.type-btn.ia{background:rgba(52,211,153,.12);color:var(--green2)}
+.type-btn.ea{background:rgba(248,113,113,.1);color:var(--red2)}
+.status-bar{height:26px;background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;gap:20px;padding:0 14px;font-size:.54rem;color:var(--text-muted);flex-shrink:0}
+#notif{position:fixed;bottom:36px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:6px}
+.notif{padding:8px 14px;border-radius:8px;font-size:.62rem;font-weight:500;border:1px solid var(--border2);animation:sIn .2s;box-shadow:var(--shadow);background:var(--surface2);color:var(--text)}
+.notif.success{border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08);color:var(--green2)}
+.notif.error{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.08);color:var(--red2)}
+.notif.info{border-color:rgba(37,99,235,.4);background:rgba(37,99,235,.08);color:var(--accent2)}
+@keyframes sIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+
+/* ══ LOANS ══════════════════════════════════════════════════════════ */
+.loans-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:400;display:flex;align-items:center;justify-content:center;padding:16px}
+.loans-backdrop.hidden{display:none}
+.loans-modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;width:820px;max-width:96vw;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.55)}
+.loans-hdr{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0}
+.loans-title{font-size:.82rem;font-weight:700;color:var(--text);flex:1;letter-spacing:.05em}
+.loans-body{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.loan-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.loan-card-hdr{padding:11px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);background:var(--surface3)}
+.loan-card-name{font-size:.78rem;font-weight:700;color:var(--text);flex:1}
+.loan-card-bal{font-size:.82rem;font-weight:700;color:var(--red2)}
+.loan-card-body{padding:12px 14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.loan-field{display:flex;flex-direction:column;gap:4px}
+.loan-field-lbl{font-size:.56rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted)}
+.loan-field input,.loan-field select{background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.75rem;padding:7px 10px;outline:none;width:100%;transition:border-color .15s;font-family:var(--mono)}
+.loan-field input:focus,.loan-field select:focus{border-color:var(--accent)}
+.loan-field input.rv{color:var(--red2)}
+.loan-prog-bar{height:5px;background:var(--surface3);border-radius:3px;overflow:hidden;margin:4px 0}
+.loan-prog-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--purple2))}
+.loan-prog-lbls{display:flex;justify-content:space-between;font-size:.54rem;color:var(--text-muted)}
+.ls-grid{display:flex;flex-wrap:wrap;gap:12px 20px;background:var(--surface3);border-radius:8px;padding:12px 14px;font-size:.7rem;align-items:center}
+.ls-item{display:flex;flex-direction:column;gap:2px}
+.ls-lbl{font-size:.54rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted)}
+.ls-val{font-weight:700}
+.ln-add-section{padding:14px 18px;border-top:1px solid var(--border);flex-shrink:0}
+.ln-add-form{background:rgba(124,58,237,.04);border:1px solid rgba(124,58,237,.15);border-radius:10px;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;align-items:end}
+.ln-add-form .loan-field input{background:var(--surface3)}
+.sched-row{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+[data-theme="light"] .sched-row{border-bottom:1px solid rgba(0,0,0,.05)}
+/* ── Baby Steps expense panel ───────────────────────────────────── */
+.bs-exp-panel{margin-top:10px;padding:10px 12px;background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.25);border-radius:8px}
+.bs-exp-panel-title{font-size:.56rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--red2);margin-bottom:8px}
+.bs-exp-row{display:flex;align-items:center;gap:8px;padding:5px 8px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;margin-bottom:4px;font-size:.6rem}
+.bs-exp-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.bs-exp-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.bs-exp-amt{font-weight:700;color:var(--red2);flex-shrink:0}
+.bs-exp-date{color:var(--text-muted);flex-shrink:0;font-size:.56rem}
+/* ── Baby Steps loan tie-in ──────────────────────────────────────── */
+.bs-loan-panel{margin-top:10px;padding:10px 12px;background:rgba(124,58,237,.07);border:1px solid rgba(124,58,237,.25);border-radius:8px}
+.bs-loan-panel-title{font-size:.56rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--purple2);margin-bottom:8px}
+.bs-loan-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:.6rem;color:var(--text-dim)}
+.bs-loan-dot{width:6px;height:6px;border-radius:50%;background:var(--purple2);flex-shrink:0}
+.bs-loan-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bs-loan-bal{font-weight:700;color:var(--red2);flex-shrink:0}
+.bs-loan-months{color:var(--text-muted);flex-shrink:0}
+
+/* ══ EXCEL IMPORT ═══════════════════════════════════════════════════ */
+.imp-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:600;display:flex;align-items:center;justify-content:center;padding:16px}
+.imp-backdrop.hidden{display:none}
+.imp-modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;width:900px;max-width:97vw;max-height:93vh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.6)}
+.imp-hdr{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0}
+.imp-title{font-size:.82rem;font-weight:700;color:var(--text);flex:1;letter-spacing:.05em}
+.imp-body{flex:1;overflow-y:auto;padding:18px}
+.imp-footer{padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-shrink:0}
+.imp-drop{border:2px dashed var(--border2);border-radius:10px;padding:36px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.imp-drop:hover,.imp-drop.over{border-color:var(--accent);background:rgba(37,99,235,.05)}
+.imp-drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;z-index:10}
+.imp-drop-icon{font-size:2rem;margin-bottom:8px;pointer-events:none}
+.imp-drop-title{font-size:.78rem;font-weight:700;color:var(--text);margin-bottom:4px;pointer-events:none}
+.imp-drop-sub{font-size:.6rem;color:var(--text-muted);pointer-events:none}
+.imp-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.imp-sum-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;text-align:center}
+.imp-sum-n{font-size:1.4rem;font-weight:700}
+.imp-sum-l{font-size:.54rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
+.imp-section{margin-bottom:18px}
+.imp-section-hdr{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:7px;margin-bottom:8px;font-size:.64rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.imp-section-hdr.inc{background:rgba(52,211,153,.1);color:var(--green2)}
+.imp-section-hdr.exp{background:rgba(248,113,113,.1);color:var(--red2)}
+.imp-section-hdr.ln{background:rgba(167,139,250,.12);color:var(--purple2)}
+.imp-table{width:100%;border-collapse:collapse;font-size:.6rem}
+.imp-table th{background:var(--surface3);color:var(--text-muted);font-size:.52rem;letter-spacing:.08em;text-transform:uppercase;padding:5px 8px;text-align:left;border:1px solid var(--border);white-space:nowrap;font-weight:700}
+.imp-table td{padding:5px 8px;border:1px solid var(--border);color:var(--text-dim);vertical-align:middle;white-space:nowrap}
+.imp-table tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+.imp-table tr.rej td{opacity:.4;text-decoration:line-through}
+.imp-table tr.err td{background:rgba(239,68,68,.06)}
+.imp-row-toggle{cursor:pointer;width:16px;height:16px;border-radius:3px;border:1px solid var(--border2);background:none;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem;color:var(--text-muted)}
+.imp-row-toggle.on{background:var(--green);border-color:var(--green);color:#fff}
+.imp-row-toggle.err{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.4);color:var(--red2);cursor:not-allowed}
+.imp-err{font-size:.52rem;color:var(--red2);margin-top:2px}
+.imp-warn{font-size:.56rem;color:var(--amber2);padding:8px 12px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);border-radius:6px;margin-bottom:10px;line-height:1.6}
+.imp-success{font-size:.62rem;color:var(--green2);padding:12px 16px;background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.2);border-radius:8px;text-align:center;line-height:1.8}
+
+</style>
+</head>
+<body data-theme="dark">
+
+<div id="notif"></div>
+<div class="topbar">
+  <div class="logo-mark">P</div>
+  <div class="logo-text" id="pp-logo-text">Personal Planner</div>
+  <div class="topbar-div"></div>
+  <div class="view-tabs">
+    <button class="view-btn active" id="vbtn-dashboard" onclick="switchView('dashboard')">Dashboard</button>
+    <button class="view-btn" id="vbtn-month" onclick="switchView('month')">Month</button>
+    <button class="view-btn" id="vbtn-week" onclick="switchView('week')">Week</button>
+    <button class="view-btn" id="vbtn-babysteps" onclick="switchView('babysteps')">&#9733; Baby Steps</button>
+  </div>
+  <div class="spacer"></div>
+  <div id="topbar-stats" style="display:flex;gap:8px;align-items:center"></div>
+  <div class="topbar-div"></div>
+  <div class="topbar-actions">
+    <button class="tbtn" onclick="window.location.href='portal.html'" style="color:var(--accent2);border-color:rgba(96,165,250,0.3)">&#8592; Portal</button>
+    <button class="tbtn" onclick="openAddItem()">+ Add</button>
+    <button class="tbtn" onclick="exportToExcel()" style="color:var(--green2);border-color:rgba(52,211,153,.25)">&#8593; Export</button>
+    <button class="tbtn" onclick="openImport()" style="color:var(--teal2);border-color:rgba(34,211,238,.25)">&#8595; Import</button>
+    <button class="tbtn" onclick="openLoans()">&#9679; Loans</button>
+    <button class="tbtn" onclick="openSettings()">&#9881;</button>
+    <button class="tbtn tbtn-g" id="btn-save" onclick="saveData()">&#10003; Save</button>
+    <div class="theme-toggle" onclick="toggleTheme()" title="Toggle light / dark"></div>
+  </div>
+</div>
+<div class="app-body">
+  <div class="sidebar" id="sidebar">
+    <div class="sb-sec">
+      <div class="sb-hdr">Calendar</div>
+      <div class="mini-cal" id="mini-cal"></div>
+    </div>
+    <div class="sb-sec">
+      <div class="bal-block">
+        <div class="bal-label">Balance (paid items)</div>
+        <div class="bal-val" id="sb-balance">&#163;0.00</div>
+        <div class="bal-sub" id="sb-bal-sub"></div>
+      </div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-hdr">Due Soon</div>
+      <div class="upc-list" id="upc-list"></div>
+    </div>
+  </div>
+  <div class="main">
+    <div id="cal-area"></div>
+  </div>
+  <div class="dp hidden" id="dp">
+    <div class="dp-hdr">
+      <div class="dp-title">Detail</div>
+      <button class="dp-close" onclick="closeDetail()">&#10005;</button>
+    </div>
+    <div class="dp-body" id="dp-body"></div>
+  </div>
+</div>
+<div class="status-bar">
+  <span>Personal Finance Planner &mdash; Dave Ramsey Baby Steps Edition</span>
+  <span id="sb-item-count">0 items</span>
+  <span id="sb-save" style="margin-left:auto;color:var(--text-muted)">Saved</span>
+</div>
+
+
+<!-- EXCEL IMPORT MODAL -->
+<div class="imp-backdrop hidden" id="imp-backdrop" onclick="if(event.target===this)closeImport()">
+  <div class="imp-modal">
+    <div class="imp-hdr">
+      <div style="width:28px;height:28px;background:linear-gradient(135deg,#059669,#22d3ee);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.85rem;color:#fff;font-weight:800;flex-shrink:0">&#8595;</div>
+      <div class="imp-title">Excel Import</div>
+      <div style="font-size:.56rem;color:var(--text-muted);flex:1;padding-left:6px">Income, Expenses &amp; Loans from .xlsx template</div>
+      <button class="tbtn" onclick="downloadImportTemplate()" style="font-size:.6rem">&#8595; Download Template</button>
+      <button class="tbtn" onclick="closeImport()">&#10005; Close</button>
+    </div>
+    <div class="imp-body" id="imp-body">
+      <!-- Drop zone -->
+      <div id="imp-drop-zone" class="imp-drop"
+           onclick="document.getElementById('imp-file-input').click()"
+           ondragover="event.preventDefault();this.classList.add('over')"
+           ondragleave="this.classList.remove('over')"
+           ondrop="event.preventDefault();this.classList.remove('over');handleImportFile(event.dataTransfer.files[0])">
+        <div class="imp-drop-icon">&#128196;</div>
+        <div class="imp-drop-title">Drop your .xlsx file here, or click to browse</div>
+        <div class="imp-drop-sub">Use the Download Template button above to get the correct format.<br>Income, Expenses, and Loans are imported from separate sheets.</div>
+        <input type="file" id="imp-file-input" accept=".xlsx,.xls" style="display:none" onchange="handleImportFile(this.files[0])">
+      </div>
+      <!-- Preview (hidden until file loaded) -->
+      <div id="imp-preview" style="display:none"></div>
+      <!-- Success -->
+      <div id="imp-success-msg" class="imp-success" style="display:none"></div>
+    </div>
+    <div class="imp-footer">
+      <button class="tbtn" onclick="resetImportUI()">&#8617; Start Over</button>
+      <div style="flex:1;font-size:.56rem;color:var(--text-muted)" id="imp-footer-hint">Upload a file to see the preview</div>
+      <button class="tbtn tbtn-g" id="imp-confirm-btn" style="display:none" onclick="confirmImport()">&#10003; Confirm Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOANS MODAL -->
+<div class="loans-backdrop hidden" id="loans-backdrop" onclick="if(event.target===this)closeLoans()">
+  <div class="loans-modal">
+    <div class="loans-hdr">
+      <div style="width:28px;height:28px;background:linear-gradient(135deg,#7c3aed,#a855f7);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.8rem;color:#fff;font-weight:800;flex-shrink:0">&#163;</div>
+      <div class="loans-title">Loan Manager</div>
+      <div style="font-size:.58rem;color:var(--text-muted);flex:1;padding-left:8px">Capital &amp; interest tracked separately &middot; Links to Dave Ramsey Baby Steps</div>
+      <button class="tbtn" onclick="closeLoans()">&#10005; Close</button>
+    </div>
+    <div class="loans-body" id="loans-body"></div>
+    <div class="ln-add-section">
+      <div style="font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;font-weight:700">Add New Loan</div>
+      <div class="ln-add-form" style="grid-template-columns:1fr 1fr 1fr 1fr 1fr 1fr 1fr auto">
+        <div class="loan-field"><div class="loan-field-lbl">Loan Name</div><input id="ln-name" type="text" placeholder="e.g. Car loan, Mortgage"></div>
+        <div class="loan-field"><div class="loan-field-lbl">Remaining Balance (&#163;)</div><input id="ln-balance" type="number" step="0.01" placeholder="0.00" min="0"></div>
+        <div class="loan-field"><div class="loan-field-lbl">Monthly Payment (&#163;)</div><input id="ln-monthly" type="number" step="0.01" placeholder="0.00" min="0"></div>
+        <div class="loan-field"><div class="loan-field-lbl">Annual Rate (% APR)</div><input id="ln-rate" type="number" step="0.01" placeholder="0 = interest-free" min="0" max="50" style="color:var(--amber2)"></div>
+        <div class="loan-field"><div class="loan-field-lbl">First Payment Date</div><input id="ln-paydate" type="date" value="2026-02-28"></div>
+        <div class="loan-field"><div class="loan-field-lbl">Category</div>
+          <select id="ln-category" style="background:var(--surface3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.72rem;padding:7px 10px;outline:none;width:100%;font-family:var(--mono)">
+            <option value="housing">Housing / Mortgage</option>
+            <option value="transport">Transport / Car</option>
+            <option value="debt" selected>Debt Repayments</option>
+            <option value="personal">Personal</option>
+          </select>
+        </div>
+        <div class="loan-field"><div class="loan-field-lbl">Baby Step Link</div>
+          <select id="ln-bs-step" style="background:var(--surface3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.72rem;padding:7px 10px;outline:none;width:100%;font-family:var(--mono)">
+            <option value="0">None</option>
+            <option value="2">Step 2 — Debt Snowball</option>
+            <option value="6">Step 6 — Mortgage</option>
+          </select>
+        </div>
+        <div class="loan-field" style="align-self:end">
+          <button class="tbtn tbtn-p" style="width:100%;padding:8px" onclick="addLoan()">+ Add Loan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-bg hidden" id="item-modal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title" id="item-modal-title">Add Transaction</div>
+      <button class="modal-close" onclick="closeItemModal()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="type-toggle">
+        <button class="type-btn ia" id="type-inc" onclick="setItemType('income')">&#9650; Income</button>
+        <button class="type-btn" id="type-exp" onclick="setItemType('expense')">&#9660; Expense</button>
+      </div>
+      <div class="fg"><div class="fl">Description</div><input class="fi" id="item-name" type="text" placeholder="e.g. Salary, Rent"></div>
+      <div class="f2">
+        <div class="fg"><div class="fl">Amount (&#163;)</div><input class="fi" id="item-amount" type="number" step="0.01" min="0" placeholder="0.00"></div>
+        <div class="fg"><div class="fl">Date</div><input class="fi" id="item-date" type="date"></div>
+      </div>
+      <div class="f2">
+        <div class="fg"><div class="fl">Category</div><select class="fs" id="item-cat"></select></div>
+        <div class="fg"><div class="fl">Status</div><select class="fs" id="item-status"><option value="scheduled">Scheduled</option><option value="paid">Paid / Received</option><option value="unpaid">Unpaid</option></select></div>
+      </div>
+      <div class="fg"><div class="fl">Recurrence</div><select class="fs" id="item-recur"><option value="none">No recurrence</option><option value="weekly">Weekly</option><option value="monthly">Monthly (same date)</option><option value="monthly-last">Monthly (last day)</option></select></div>
+      <div class="fg" id="recur-end" style="display:none"><div class="fl">Repeat until (month)</div><input class="fi" id="item-recur-end" type="month"></div>
+      <div class="fg"><div class="fl">Notes (optional)</div><input class="fi" id="item-notes" type="text"></div>
+      <div class="fg" id="item-bs-row" style="display:none"><div class="fl">Link to Baby Step</div><select class="fs" id="item-bs-step">
+        <option value="0">None</option>
+        <option value="1">Step 1 — £1,000 Emergency Fund</option>
+        <option value="2">Step 2 — Debt Snowball</option>
+        <option value="3">Step 3 — Full Emergency Fund</option>
+        <option value="4">Step 4 — Invest 15%</option>
+        <option value="5">Step 5 — Kids College Fund</option>
+        <option value="6">Step 6 — Pay Off Mortgage</option>
+        <option value="7">Step 7 — Build Wealth &amp; Give</option>
+      </select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="tbtn" onclick="closeItemModal()">Cancel</button>
+      <button class="tbtn" id="item-del-btn" onclick="deleteCurrentItem()" style="color:var(--red2);border-color:rgba(239,68,68,.25);display:none">&#10005; Delete</button>
+      <button class="tbtn tbtn-p" onclick="saveItem()">Save</button>
+    </div>
+  </div>
+</div>
+<!-- SETTINGS MODAL -->
+<div class="modal-bg hidden" id="settings-modal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title">&#9881; Settings</div>
+      <button class="modal-close" onclick="closeSettings()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="fg"><div class="fl">Opening Balance (&#163;)</div><input class="fi" id="set-opening" type="number" step="0.01" style="font-size:1rem;font-weight:700"></div>
+      <div class="fg"><div class="fl">Your Name</div><input class="fi" id="set-name" type="text" placeholder="e.g. Shaun"></div>
+      <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px">
+        <div class="fl">Data</div>
+        <button class="tbtn" onclick="exportData()">&#8595; Export JSON backup</button>
+        <button class="tbtn" style="color:var(--red2);border-color:rgba(239,68,68,.25)" onclick="confirmClear()">&#10005; Clear all data</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="tbtn" onclick="closeSettings()">Cancel</button>
+      <button class="tbtn tbtn-p" onclick="saveSettings()">&#10003; Apply</button>
+    </div>
+  </div>
+</div>
+<script>
+var items=[],itemIdCounter=1,openingBalance=0,userName='',babysteps={},currentView='dashboard',viewDate=new Date(),miniDate=new Date(),editingItemId=null,selItemId=null,iType='income';
+
+var CATS={
+  income:[
+    {id:'salary',name:'Salary / Wages',color:'#34d399'},
+    {id:'freelance',name:'Freelance / Self-employed',color:'#60a5fa'},
+    {id:'benefits',name:'Benefits / Allowances',color:'#a78bfa'},
+    {id:'rental',name:'Rental Income',color:'#22d3ee'},
+    {id:'other-inc',name:'Other Income',color:'#fbbf24'}
+  ],
+  expense:[
+    {id:'housing',name:'Housing / Rent / Mortgage',color:'#f87171'},
+    {id:'food',name:'Food & Groceries',color:'#fb923c'},
+    {id:'transport',name:'Transport',color:'#fbbf24'},
+    {id:'utilities',name:'Utilities & Bills',color:'#38bdf8'},
+    {id:'health',name:'Health & Medical',color:'#4ade80'},
+    {id:'entertainment',name:'Entertainment & Dining',color:'#e879f9'},
+    {id:'savings',name:'Savings / Emergency Fund',color:'#34d399'},
+    {id:'debt',name:'Debt Repayments',color:'#f43f5e'},
+    {id:'insurance',name:'Insurance',color:'#fb7185'},
+    {id:'clothing',name:'Clothing',color:'#c084fc'},
+    {id:'personal',name:'Personal Care',color:'#94a3b8'},
+    {id:'charity',name:'Charity / Giving',color:'#86efac'}
+  ]
+};
+
+var BABY_STEPS=[
+  {id:1,name:'Baby Step 1 — £1,000 Starter Emergency Fund',short:'£1,000 starter emergency fund',
+   desc:'Save £1,000 as fast as possible — your starter safety net before anything else.',
+   tip:'Sell things, pick up extra shifts, cut subscriptions — do whatever it takes. This is done in weeks, not months. The £1,000 stops small emergencies becoming big debt. Pause all investing and extra debt payments until this is done.',
+   hasGoal:true,goalDefault:1000,goalLabel:'Target (£)',curLabel:'Saved so far (£)',color:'#fbbf24',rev:false},
+  {id:2,name:'Baby Step 2 — Pay Off All Debt (Debt Snowball)',short:'Debt snowball — all non-mortgage debt',
+   desc:'List debts smallest to largest balance (ignore interest rates). Attack the smallest with everything while paying minimums on the rest.',
+   tip:'The snowball works because it\'s about momentum, not maths. List every credit card, store card, car loan, personal loan, and student loan by balance. Pay off the smallest first. When it\'s gone, roll that payment to the next. Each eliminated debt frees up cash and energy for the next.',
+   hasGoal:true,goalDefault:0,goalLabel:'Total debt at start (£)',curLabel:'Debt remaining (£)',color:'#f43f5e',rev:true},
+  {id:3,name:'Baby Step 3 — 3–6 Months of Expenses in Savings',short:'Full emergency fund (3–6 months expenses)',
+   desc:'Now build a fully funded emergency fund of 3 to 6 months of living expenses.',
+   tip:'Add up your monthly essentials: rent/mortgage, food, utilities, transport, insurance. Multiply by 3 (stable job) to 6 (irregular income or single income). Keep it in an easy-access, high-interest savings account — not invested. This is your protection against redundancy, illness, or major unexpected cost.',
+   hasGoal:true,goalDefault:0,goalLabel:'Target amount (£)',curLabel:'Saved so far (£)',color:'#34d399',rev:false},
+  {id:4,name:'Baby Step 4 — Invest 15% of Income for Retirement',short:'15% into retirement investing',
+   desc:'Invest 15% of your gross household income into pension and Stocks & Shares ISA.',
+   tip:'In the UK: start with your workplace pension — maximise employer matching first (free money). Then contribute to a Stocks & Shares ISA (£20,000/year allowance, 2024/25). Use low-cost global index funds. Don\'t pick stocks. Time in the market beats timing the market every time.',
+   hasGoal:false,color:'#60a5fa'},
+  {id:5,name:'Baby Step 5 — Save for Children\'s Education',short:'Junior ISA / children\'s education savings',
+   desc:'Save for children\'s education or future using a Junior ISA or savings account.',
+   tip:'Open a Junior ISA for each child (up to £9,000/year). Consider university tuition (up to £9,535/year in England), living costs, and alternatives. Do this alongside Step 4, not instead of it. Steps 4, 5, and 6 happen simultaneously.',
+   hasGoal:true,goalDefault:0,goalLabel:'Target per child (£)',curLabel:'Saved so far (£)',color:'#a78bfa',rev:false},
+  {id:6,name:'Baby Step 6 — Pay Off Your Mortgage Early',short:'Overpay the mortgage to clear it early',
+   desc:'Throw all extra money at your mortgage until it is completely paid off.',
+   tip:'Every extra pound reduces your principal and cuts months or years off your term. Even £100/month extra can save tens of thousands in interest. Check your lender\'s overpayment rules — most allow up to 10% of the outstanding balance per year without early repayment charges. Being mortgage-free is true financial freedom.',
+   hasGoal:true,goalDefault:0,goalLabel:'Mortgage balance at start (£)',curLabel:'Balance remaining (£)',color:'#fb923c',rev:true},
+  {id:7,name:'Baby Step 7 — Build Wealth and Give Generously',short:'Build wealth — live and give like no one else',
+   desc:'Debt-free with a paid-off home. Now build wealth, enjoy life, and give generously.',
+   tip:'Continue maxing your ISA and pension. Consider investment properties, diversified index fund portfolios, or building a business. Give generously — to charity, to family, to causes you believe in. This is the reward Dave Ramsey promises: "If you will live like no one else, later you can live like no one else."',
+   hasGoal:false,color:'#22d3ee'}
+];
+
+var ALL_CATS=[].concat(CATS.income,CATS.expense);
+function catById(id){return ALL_CATS.find(function(c){return c.id===id;})||{id:'misc',name:'Misc',color:'#94a3b8'};}
+function catColor(id){return catById(id).color;}
+
+function fmt(n){return '£'+Math.abs(n||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtSigned(n){return (n>=0?'+':'−')+fmt(n);}
+function parseYmd(s){var p=s.split('-');return new Date(parseInt(p[0]),parseInt(p[1])-1,parseInt(p[2]));}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function todayYmd(){return ymd(new Date());}
+function fmtDate(s){if(!s)return '';return parseYmd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+function fmtShort(s){if(!s)return '';return parseYmd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});}
+
+function notify(type,msg,dur){
+  dur=dur||3500;
+  var c=document.getElementById('notif'),el=document.createElement('div');
+  el.className='notif '+type;el.textContent=msg;c.appendChild(el);
+  setTimeout(function(){el.remove();},dur);
+}
+function markUnsaved(){var el=document.getElementById('sb-save');if(el){el.textContent='● Unsaved';el.style.color='var(--amber2)';}}
+function markSaved(){var el=document.getElementById('sb-save');if(el){el.textContent='Saved ✓';el.style.color='var(--green2)';setTimeout(function(){if(el){el.textContent='Saved';el.style.color='var(--text-muted)';}},2500);}}
+
+function toggleTheme(){
+  var isDark=document.body.getAttribute('data-theme')==='dark';
+  document.body.setAttribute('data-theme',isDark?'light':'dark');
+  markUnsaved();
+}
+
+function switchView(v){
+  currentView=v;
+  ['dashboard','month','week','babysteps'].forEach(function(x){
+    var btn=document.getElementById('vbtn-'+x);
+    if(btn)btn.classList.toggle('active',x===v);
+  });
+  renderMainView();
+}
+
+function renderAll(){renderTopbar();renderSidebar();renderMainView();renderStatusBar();}
+function renderStatusBar(){var el=document.getElementById('sb-item-count');if(el)el.textContent=items.length+' item'+(items.length!==1?'s':'');}
+
+function renderTopbar(){
+  var el=document.getElementById('topbar-stats');if(!el)return;
+  var now=new Date();now.setHours(0,0,0,0);
+  var m=now.getMonth(),y=now.getFullYear();
+  var mi=items.filter(function(it){if(!it.date)return false;var d=parseYmd(it.date);return d.getFullYear()===y&&d.getMonth()===m;});
+  var inc=mi.filter(function(i){return i.type==='income';}).reduce(function(s,i){return s+i.amount;},0);
+  var exp=mi.filter(function(i){return i.type==='expense';}).reduce(function(s,i){return s+i.amount;},0);
+  var net=inc-exp;
+  el.innerHTML='<div class="tstat"><div class="tstat-label">This Month In</div><div class="tstat-val" style="color:var(--green2)">'+fmt(inc)+'</div></div>'+
+    '<div class="tstat"><div class="tstat-label">This Month Out</div><div class="tstat-val" style="color:var(--red2)">'+fmt(exp)+'</div></div>'+
+    '<div class="tstat"><div class="tstat-label">Net</div><div class="tstat-val" style="color:'+(net>=0?'var(--green2)':'var(--red2)')+'">'+fmtSigned(net)+'</div></div>';
+}
+
+function renderSidebar(){renderMiniCal();renderBalance();renderUpcoming();}
+
+function renderMiniCal(){
+  var el=document.getElementById('mini-cal');if(!el)return;
+  var yr=miniDate.getFullYear(),mo=miniDate.getMonth();
+  var mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var dow=(new Date(yr,mo,1).getDay()+6)%7;
+  var dim=new Date(yr,mo+1,0).getDate();
+  var today=new Date();today.setHours(0,0,0,0);
+  var itemDays=new Set(items.filter(function(it){if(!it.date)return false;var d=parseYmd(it.date);return d.getFullYear()===yr&&d.getMonth()===mo;}).map(function(it){return parseYmd(it.date).getDate();}));
+  var h='<div class="mini-nav-row"><button class="mini-nav" onclick="miniDate=new Date(miniDate.getFullYear(),miniDate.getMonth()-1,1);renderSidebar()">&#8249;</button><div class="mini-title">'+mn[mo]+' '+yr+'</div><button class="mini-nav" onclick="miniDate=new Date(miniDate.getFullYear(),miniDate.getMonth()+1,1);renderSidebar()">&#8250;</button></div><div class="mini-grid">';
+  ['M','T','W','T','F','S','S'].forEach(function(d){h+='<div class="mini-dow">'+d+'</div>';});
+  for(var i=0;i<dow;i++){var pd=new Date(yr,mo,1-dow+i).getDate();h+='<div class="mini-day ot">'+pd+'</div>';}
+  for(var d=1;d<=dim;d++){
+    var isT=yr===today.getFullYear()&&mo===today.getMonth()&&d===today.getDate();
+    var hasI=itemDays.has(d);
+    h+='<div class="mini-day'+(isT?' td':'')+(hasI?' hi':'')+'" onclick="viewDate=new Date('+yr+','+mo+','+d+');switchView(\'month\')">'+d+'</div>';
+  }
+  h+='</div>';el.innerHTML=h;
+}
+
+function renderBalance(){
+  var el=document.getElementById('sb-balance'),sub=document.getElementById('sb-bal-sub');if(!el)return;
+  var pI=items.filter(function(it){return it.type==='income'&&it.status==='paid'&&it.date;}).reduce(function(s,i){return s+i.amount;},0);
+  var pE=items.filter(function(it){return it.type==='expense'&&it.status==='paid'&&it.date;}).reduce(function(s,i){return s+i.amount;},0);
+  var bal=openingBalance+pI-pE;
+  el.textContent=fmt(bal);el.style.color=bal>=0?'var(--green2)':'var(--red2)';
+  if(sub)sub.textContent='Opening: '+fmt(openingBalance);
+}
+
+function renderUpcoming(){
+  var el=document.getElementById('upc-list');if(!el)return;
+  var today=new Date();today.setHours(0,0,0,0);
+  var soon=new Date(today);soon.setDate(soon.getDate()+14);
+  var upc=items.filter(function(it){return it.date&&parseYmd(it.date)>=today&&parseYmd(it.date)<=soon&&it.status!=='paid';}).sort(function(a,b){return a.date.localeCompare(b.date);}).slice(0,8);
+  if(!upc.length){el.innerHTML='<div style="font-size:.56rem;color:var(--text-muted);padding:10px 12px">Nothing due in 14 days</div>';return;}
+  el.innerHTML=upc.map(function(it){
+    return '<div class="upc-item" onclick="showDetail(\''+it.id+'\')">'+
+      '<div class="upc-dot" style="background:'+catColor(it.category)+'"></div>'+
+      '<div class="upc-name">'+it.name+'</div>'+
+      '<div class="upc-date">'+fmtShort(it.date)+'</div>'+
+      '<div class="upc-amt" style="color:'+(it.type==='income'?'var(--green2)':'var(--red2)')+'">'+
+      (it.type==='income'?'+':'−')+fmt(it.amount)+'</div></div>';
+  }).join('');
+}
+
+function renderMainView(){
+  var area=document.getElementById('cal-area');if(!area)return;
+  if(currentView==='dashboard')renderDashboard(area);
+  else if(currentView==='month')renderMonth(area);
+  else if(currentView==='week')renderWeek(area);
+  else if(currentView==='babysteps')renderBabySteps(area);
+}
+
+function renderDashboard(area){
+  var now=new Date();now.setHours(0,0,0,0);
+  var months=[];
+  for(var i=11;i>=0;i--){var dd=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({yr:dd.getFullYear(),mo:dd.getMonth(),label:dd.toLocaleDateString('en-GB',{month:'short',year:'2-digit'})});}
+  var md=months.map(function(m){
+    var mi=items.filter(function(it){if(!it.date)return false;var d=parseYmd(it.date);return d.getFullYear()===m.yr&&d.getMonth()===m.mo;});
+    return {yr:m.yr,mo:m.mo,label:m.label,inc:mi.filter(function(i){return i.type==='income';}).reduce(function(s,i){return s+i.amount;},0),exp:mi.filter(function(i){return i.type==='expense';}).reduce(function(s,i){return s+i.amount;},0)};
+  });
+  var totInc=md.reduce(function(s,m){return s+m.inc;},0),totExp=md.reduce(function(s,m){return s+m.exp;},0),net=totInc-totExp;
+  var bsDone=BABY_STEPS.filter(function(bs){return (babysteps[bs.id]&&babysteps[bs.id].status||'pending')==='done';}).length;
+  var bsActive=BABY_STEPS.find(function(bs){return (babysteps[bs.id]&&babysteps[bs.id].status||'pending')==='active';});
+  var catTotals={};
+  items.filter(function(it){return it.type==='expense'&&it.date;}).forEach(function(it){catTotals[it.category]=(catTotals[it.category]||0)+it.amount;});
+  var catSorted=Object.entries(catTotals).sort(function(a,b){return b[1]-a[1];}).slice(0,6);
+  var maxCat=catSorted.length?catSorted[0][1]:1;
+  var maxBar=Math.max.apply(null,md.map(function(m){return Math.max(m.inc,m.exp);}));maxBar=Math.max(maxBar,1);
+  var barH=64;
+  var svH=56;
+  var sparkVals=md.map(function(m){return m.inc-m.exp;});
+  var sMin=Math.min.apply(null,sparkVals),sMax=Math.max.apply(null,sparkVals);sMax=Math.max(sMax,sMin+1);
+  var sRange=sMax-sMin;
+  var sparkPts=sparkVals.map(function(v,i){var x=(i/(sparkVals.length-1))*100;var y=svH-((v-sMin)/sRange*svH);return x+','+y;}).join(' ');
+
+  var bsRows=BABY_STEPS.map(function(bs){
+    var status=(babysteps[bs.id]&&babysteps[bs.id].status)||'pending';
+    var col=status==='done'?'var(--green2)':status==='active'?'var(--accent2)':'var(--text-muted)';
+    var icon=status==='done'?'&#10003;':status==='active'?'&#9658;':'&#9675;';
+    return '<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="switchView(\'babysteps\')">'+
+      '<div style="font-size:.65rem;font-weight:700;color:'+col+';width:16px;flex-shrink:0">'+icon+'</div>'+
+      '<div style="font-size:.58rem;color:'+(status==='done'?'var(--text-muted)':'var(--text-dim)')+(status==='done'?';text-decoration:line-through':'')+'">'+(bs.short)+'</div></div>';
+  }).join('');
+
+  var catRows=catSorted.length?catSorted.map(function(entry){var cat=catById(entry[0]);var total=entry[1];return '<div class="cat-row"><div class="cat-dot" style="background:'+cat.color+'"></div><div class="cat-name">'+cat.name+'</div><div class="cat-bar-w"><div class="cat-bar-f" style="width:'+Math.round(total/maxCat*100)+'%;background:'+cat.color+'"></div></div><div class="cat-amt">'+fmt(total)+'</div></div>';}).join(''):'<div style="font-size:.6rem;color:var(--text-muted);padding:20px 0">No expenses yet</div>';
+
+  var bars=md.map(function(m){return '<div class="bar-grp" title="'+m.label+'"><div class="bar i-bar" style="height:'+Math.max(2,m.inc/maxBar*barH)+'px"></div><div class="bar e-bar" style="height:'+Math.max(2,m.exp/maxBar*barH)+'px"></div></div>';}).join('');
+
+  area.innerHTML='<div class="dash-wrap">'+
+  '<div class="kpi-grid">'+
+    '<div class="kpi-card" onclick="switchView(\'month\')"><div class="kpi-label">Total Income (12mo)</div><div class="kpi-value" style="color:var(--green2)">'+fmt(totInc)+'</div><div class="kpi-sub">'+items.filter(function(i){return i.type==='income';}).length+' transactions</div></div>'+
+    '<div class="kpi-card" onclick="switchView(\'month\')"><div class="kpi-label">Total Expenses (12mo)</div><div class="kpi-value" style="color:var(--red2)">'+fmt(totExp)+'</div><div class="kpi-sub">'+items.filter(function(i){return i.type==='expense';}).length+' transactions</div></div>'+
+    '<div class="kpi-card"><div class="kpi-label">Net (12mo)</div><div class="kpi-value" style="color:'+(net>=0?'var(--green2)':'var(--red2)')+'">'+fmt(Math.abs(net))+'</div><div class="kpi-sub">'+(net>=0?'&#9650; Surplus':'&#9660; Deficit')+(totInc>0?' &mdash; '+((Math.abs(net)/totInc)*100).toFixed(1)+'%':'')+'</div></div>'+
+    '<div class="kpi-card" onclick="switchView(\'babysteps\')"><div class="kpi-label">Baby Steps Progress</div><div class="kpi-value" style="color:var(--teal2)">'+bsDone+'/7</div><div class="kpi-sub">'+(bsActive?'Working on: '+bsActive.short:bsDone===7?'All complete!':'Tap to view plan')+'</div></div>'+
+  '</div>'+
+  '<div class="dash-row c2">'+
+    '<div class="dash-card"><div class="dash-card-t">Monthly Cash Flow &mdash; last 12 months</div><div class="bar-chart">'+bars+'</div><div style="display:flex;justify-content:space-between;font-size:.48rem;color:var(--text-muted);margin-top:6px"><span>'+md[0].label+'</span><span>'+md[md.length-1].label+'</span></div><div style="display:flex;gap:12px;margin-top:8px;font-size:.5rem;color:var(--text-muted)"><span style="display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;background:var(--green2);border-radius:1px;display:inline-block;opacity:.8"></span>Income</span><span style="display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;background:var(--red2);border-radius:1px;display:inline-block;opacity:.8"></span>Expenses</span></div></div>'+
+    '<div class="dash-card"><div class="dash-card-t">Monthly Net (income &minus; expenses)</div><svg viewBox="0 0 100 '+svH+'" preserveAspectRatio="none" style="width:100%;height:'+svH+'px;display:block"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent2)" stop-opacity=".3"/><stop offset="100%" stop-color="var(--accent2)" stop-opacity="0"/></linearGradient></defs><polyline points="'+sparkPts+'" fill="none" stroke="var(--accent2)" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><polygon points="0,'+svH+' '+sparkPts+' 100,'+svH+'" fill="url(#sg)"/></svg><div style="display:flex;justify-content:space-between;font-size:.48rem;color:var(--text-muted);margin-top:4px"><span>'+md[0].label+'</span><span>'+md[md.length-1].label+'</span></div></div>'+
+  '</div>'+
+  '<div class="dash-row c2">'+
+    '<div class="dash-card"><div class="dash-card-t">Spending by Category (all time)</div>'+catRows+'</div>'+
+    '<div class="dash-card"><div class="dash-card-t">Dave Ramsey Baby Steps</div>'+bsRows+'</div>'+
+  '</div></div>';
+}
+
+function renderMonth(area){
+  var yr=viewDate.getFullYear(),mo=viewDate.getMonth();
+  var MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var today=new Date();today.setHours(0,0,0,0);
+  var firstDow=(new Date(yr,mo,1).getDay()+6)%7;
+  var dim=new Date(yr,mo+1,0).getDate();
+  var dayItems={};
+  items.filter(function(it){if(!it.date)return false;var d=parseYmd(it.date);return d.getFullYear()===yr&&d.getMonth()===mo;}).forEach(function(it){var d=parseYmd(it.date).getDate();if(!dayItems[d])dayItems[d]=[];dayItems[d].push(it);});
+  area.innerHTML='<div class="cal-hdr"><button class="cal-nav" onclick="viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()-1,1);renderMainView()">&#8249;</button><div class="cal-lbl">'+MN[mo]+' '+yr+'</div><button class="cal-nav" onclick="viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()+1,1);renderMainView()">&#8250;</button><button class="cal-td-btn" onclick="viewDate=new Date();renderMainView()">Today</button><div style="flex:1"></div><span style="font-size:.54rem;color:var(--text-muted)">Click a day to add</span></div>'+
+    '<div class="cal-dow-row"><div class="cal-dow">Mon</div><div class="cal-dow">Tue</div><div class="cal-dow">Wed</div><div class="cal-dow">Thu</div><div class="cal-dow">Fri</div><div class="cal-dow">Sat</div><div class="cal-dow">Sun</div></div>'+
+    '<div class="cal-grid" id="month-grid"></div>';
+  var grid=document.getElementById('month-grid');
+  for(var i=0;i<firstDow;i++){var c=document.createElement('div');c.className='cal-day ot';c.innerHTML='<div class="day-num">'+new Date(yr,mo,1-firstDow+i).getDate()+'</div>';grid.appendChild(c);}
+  for(var d=1;d<=dim;d++){
+    (function(day){
+      var date=new Date(yr,mo,day);
+      var isT=date.getTime()===today.getTime();
+      var c=document.createElement('div');
+      c.className='cal-day'+(isT?' td':'');
+      c.onclick=function(e){if(!e.target.closest('.cal-evt'))openAddItemOnDate(ymd(date));};
+      var evts=(dayItems[day]||[]).sort(function(a,b){return a.type.localeCompare(b.type);});
+      var h='<div class="day-num">'+day+'</div>';
+      evts.slice(0,3).forEach(function(it){
+        h+='<div class="cal-evt '+(it.type==='income'?'inc':'exp')+(it.status==='paid'?' paid':'')+'" onclick="showDetail(\''+it.id+'\');event.stopPropagation()"><div class="cal-evt-dot" style="background:'+catColor(it.category)+'"></div><div class="cal-evt-name">'+it.name+'</div><div class="cal-evt-amt">'+fmt(it.amount)+'</div></div>';
+      });
+      if(evts.length>3)h+='<div class="day-more">+'+( evts.length-3)+' more</div>';
+      c.innerHTML=h;grid.appendChild(c);
+    })(d);
+  }
+  var rem=(firstDow+dim)%7;if(rem!==0){rem=7-rem;}
+  for(var d2=1;d2<=rem;d2++){var c2=document.createElement('div');c2.className='cal-day ot';c2.innerHTML='<div class="day-num">'+d2+'</div>';grid.appendChild(c2);}
+}
+
+function renderWeek(area){
+  var today=new Date();today.setHours(0,0,0,0);
+  var dow=(viewDate.getDay()+6)%7;
+  var ws=new Date(viewDate);ws.setDate(viewDate.getDate()-dow);
+  var days=[];for(var i=0;i<7;i++){var d=new Date(ws);d.setDate(ws.getDate()+i);days.push(d);}
+  var wl=days[0].toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' \u2013 '+days[6].toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  var DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var cols=days.map(function(d,i){
+    var isT=d.getTime()===today.getTime();
+    var de=items.filter(function(it){return it.date===ymd(d);});
+    var evts=de.map(function(it){return '<div class="cal-evt '+(it.type==='income'?'inc':'exp')+(it.status==='paid'?' paid':'')+'" style="margin-bottom:4px" onclick="showDetail(\''+it.id+'\')"><div class="cal-evt-dot" style="background:'+catColor(it.category)+'"></div><div class="cal-evt-name">'+it.name+'</div><div class="cal-evt-amt">'+fmt(it.amount)+'</div></div>';}).join('');
+    return '<div class="wk-col"><div class="wk-col-hdr'+(isT?' tc':'')+'">'+DN[i]+'<span class="wk-num">'+d.getDate()+'</span></div><div style="padding:6px">'+evts+'<button onclick="openAddItemOnDate(\''+ymd(d)+'\')" style="background:none;border:1px dashed var(--border);border-radius:5px;color:var(--text-muted);font-size:.5rem;padding:3px 8px;cursor:pointer;width:100%;margin-top:2px">+ Add</button></div></div>';
+  }).join('');
+  area.innerHTML='<div class="cal-hdr"><button class="cal-nav" onclick="viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth(),viewDate.getDate()-7);renderMainView()">&#8249;</button><div class="cal-lbl" style="font-size:.72rem">'+wl+'</div><button class="cal-nav" onclick="viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth(),viewDate.getDate()+7);renderMainView()">&#8250;</button><button class="cal-td-btn" onclick="viewDate=new Date();renderMainView()">Today</button></div><div class="wk-grid">'+cols+'</div>';
+}
+
+function renderBabySteps(area){
+  var done=BABY_STEPS.filter(function(bs){return ((babysteps[bs.id]&&babysteps[bs.id].status)||'pending')==='done';}).length;
+  var pct=Math.round((done/7)*100);
+  var cards=BABY_STEPS.map(function(bs){
+    var data=babysteps[bs.id]||{};
+    var status=data.status||'pending';
+    var ex=!!data.expanded;
+    var nc=status==='done'?'d':status==='active'?'a':'p';
+    var badgeText=status==='done'?'&#10003; Complete':status==='active'?'&#9679; In Progress':'&#9675; Pending';
+    var goalHTML='';
+    if(bs.hasGoal){
+      var goal=parseFloat(data.goal)||bs.goalDefault||0;
+      var cur=parseFloat(data.current)||0;
+      var gPct=goal>0?Math.min(100,Math.max(0,(bs.rev?(goal-cur)/goal:cur/goal)*100)):0;
+      goalHTML='<div class="bs-goal-row"><div class="bs-goal-lbl">'+bs.goalLabel+'</div><input class="bs-goal-input" type="number" min="0" step="0.01" value="'+(goal||'')+'" placeholder="'+(bs.goalDefault||0)+'" onchange="updateBS('+bs.id+',\'goal\',this.value)" oninput="refreshBSBar('+bs.id+')"><div class="bs-goal-lbl">'+bs.curLabel+'</div><input class="bs-goal-input" type="number" min="0" step="0.01" value="'+(cur||'')+'" placeholder="0.00" onchange="updateBS('+bs.id+',\'current\',this.value)" oninput="refreshBSBar('+bs.id+')"></div><div id="bs-bar-'+bs.id+'">'+buildBSBar(bs,data)+'</div>';
+    }
+    return '<div class="bs-card'+(status==='active'?' active-step':'')+(status==='done'?' done-step':'')+(ex?' ex':'')+'" id="bs-card-'+bs.id+'">'+
+      '<div class="bs-card-hdr" onclick="toggleBS('+bs.id+')">'+
+        '<div class="bs-num '+nc+'">'+(status==='done'?'&#10003;':bs.id)+'</div>'+
+        '<div class="bs-info"><div class="bs-name">'+bs.name+'</div><div class="bs-desc">'+bs.desc+'</div></div>'+
+        '<div class="bs-badge '+nc+'">'+badgeText+'</div>'+
+      '</div>'+
+      '<div class="bs-body">'+
+        '<div class="bs-tip">'+bs.tip+'</div>'+
+        goalHTML+
+        '<div class="bs-notes"><div class="bs-notes-lbl">Notes</div><textarea placeholder="Add notes, milestones..." onchange="updateBS('+bs.id+',\'notes\',this.value)">'+(data.notes||'')+'</textarea></div>'+
+        '<div class="bs-status-row">'+
+          '<button class="bs-sbtn'+(status==='pending'?' sp':'')+'" onclick="setBSStatus('+bs.id+',\'pending\')">Pending</button>'+
+          '<button class="bs-sbtn'+(status==='active'?' sa':'')+'" onclick="setBSStatus('+bs.id+',\'active\')">In Progress</button>'+
+          '<button class="bs-sbtn'+(status==='done'?' sd':'')+'" onclick="setBSStatus('+bs.id+',\'done\')">Complete &#10003;</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+  area.innerHTML='<div class="bs-wrap">'+
+    '<div class="bs-top"><div><div class="bs-title">Dave Ramsey\'s<br><em>7 Baby Steps</em></div><div class="bs-subtitle">'+done+' of 7 complete &middot; Your personal financial freedom plan</div></div><div><div class="bs-pct">'+pct+'%</div><div class="bs-pct-lbl">COMPLETE</div></div></div>'+
+    '<div class="bs-track"><div class="bs-fill" style="width:'+pct+'%"></div></div>'+
+    cards+
+    '<div style="margin-top:22px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-size:.6rem;color:var(--text-muted);line-height:1.75"><strong style="color:var(--text-dim)">About Dave Ramsey\'s Baby Steps</strong><br>A proven, sequential plan to eliminate debt and build wealth. Follow them in order. Steps 4, 5 and 6 run simultaneously once reached. Source: daveramsey.com</div>'+
+  '</div>';
+}
+
+function buildBSBar(bs,data){
+  var goal=parseFloat(data.goal)||bs.goalDefault||0;
+  var cur=parseFloat(data.current)||0;
+  if(!goal)return '';
+  var raw=bs.rev?Math.max(0,goal-cur):cur;
+  var pct=Math.min(100,Math.max(0,(raw/goal)*100));
+  return '<div class="bs-bar-w"><div class="bs-bar-f" style="width:'+pct.toFixed(1)+'%;background:'+bs.color+'"></div></div>'+
+    '<div class="bs-bar-meta"><span>'+(bs.rev?'Progress':'Saved')+': \u00a3'+cur.toLocaleString('en-GB',{minimumFractionDigits:2})+'</span><span>'+pct.toFixed(0)+'% of \u00a3'+goal.toLocaleString('en-GB',{minimumFractionDigits:2})+'</span></div>';
+}
+
+function refreshBSBar(id){
+  var bs=BABY_STEPS.find(function(b){return b.id===id;});
+  if(!babysteps[id])babysteps[id]={};
+  var inputs=document.querySelectorAll('#bs-card-'+id+' .bs-goal-input');
+  if(inputs.length>=2){babysteps[id].goal=parseFloat(inputs[0].value)||0;babysteps[id].current=parseFloat(inputs[1].value)||0;}
+  var bar=document.getElementById('bs-bar-'+id);
+  if(bar&&bs)bar.innerHTML=buildBSBar(bs,babysteps[id]);
+  markUnsaved();
+}
+
+function toggleBS(id){
+  if(!babysteps[id])babysteps[id]={};
+  babysteps[id].expanded=!babysteps[id].expanded;
+  var card=document.getElementById('bs-card-'+id);
+  if(card)card.classList.toggle('ex',!!babysteps[id].expanded);
+}
+
+function updateBS(id,field,value){
+  if(!babysteps[id])babysteps[id]={};
+  babysteps[id][field]=(field==='goal'||field==='current')?(parseFloat(value)||0):value;
+  markUnsaved();
+}
+
+function setBSStatus(id,status){
+  if(!babysteps[id])babysteps[id]={};
+  babysteps[id].status=status;
+  markUnsaved();
+  renderBabySteps(document.getElementById('cal-area'));
+}
+
+function populateCatSelect(type){
+  var sel=document.getElementById('item-cat');if(!sel)return;
+  sel.innerHTML=CATS[type].map(function(c){return '<option value="'+c.id+'">'+c.name+'</option>';}).join('');
+}
+
+function setItemType(type){
+  iType=type;
+  document.getElementById('type-inc').className='type-btn'+(type==='income'?' ia':'');
+  document.getElementById('type-exp').className='type-btn'+(type==='expense'?' ea':'');
+  populateCatSelect(type);
+  var bsRow=document.getElementById('item-bs-row');if(bsRow)bsRow.style.display=type==='expense'?'':'none';
+}
+
+function openAddItem(){
+  editingItemId=null;
+  document.getElementById('item-modal-title').textContent='Add Transaction';
+  document.getElementById('item-name').value='';
+  document.getElementById('item-amount').value='';
+  document.getElementById('item-date').value=todayYmd();
+  document.getElementById('item-notes').value='';
+  document.getElementById('item-status').value='scheduled';
+  document.getElementById('item-recur').value='none';
+  document.getElementById('recur-end').style.display='none';
+  document.getElementById('item-del-btn').style.display='none';
+  document.getElementById('item-bs-step').value='0';
+  document.getElementById('item-bs-row').style.display='none';
+  setItemType('income');
+  document.getElementById('item-modal').classList.remove('hidden');
+  setTimeout(function(){document.getElementById('item-name').focus();},50);
+}
+
+function openAddItemOnDate(dateStr){openAddItem();document.getElementById('item-date').value=dateStr;}
+
+function openEditItem(id){
+  var item=items.find(function(it){return it.id===id;});if(!item)return;
+  editingItemId=id;
+  document.getElementById('item-modal-title').textContent='Edit Transaction';
+  setItemType(item.type);
+  document.getElementById('item-name').value=item.name;
+  document.getElementById('item-amount').value=item.amount;
+  document.getElementById('item-date').value=item.date;
+  document.getElementById('item-notes').value=item.notes||'';
+  document.getElementById('item-status').value=item.status;
+  document.getElementById('item-recur').value=item.recur||'none';
+  document.getElementById('item-del-btn').style.display='';
+  document.getElementById('recur-end').style.display=(item.recur&&item.recur!=='none')?'':'none';
+  document.getElementById('item-bs-step').value=item.babyStep||0;
+  document.getElementById('item-bs-row').style.display=item.type==='expense'?'':'none';
+  setTimeout(function(){var s=document.getElementById('item-cat');if(s)s.value=item.category;},20);
+  document.getElementById('item-modal').classList.remove('hidden');
+}
+
+function closeItemModal(){document.getElementById('item-modal').classList.add('hidden');editingItemId=null;}
+
+document.addEventListener('DOMContentLoaded',function(){
+  document.getElementById('item-recur').addEventListener('change',function(){
+    document.getElementById('recur-end').style.display=this.value!=='none'?'':'none';
+  });
+});
+
+function saveItem(){
+  var name=document.getElementById('item-name').value.trim();
+  var amount=parseFloat(document.getElementById('item-amount').value)||0;
+  var date=document.getElementById('item-date').value;
+  var cat=document.getElementById('item-cat').value;
+  var status=document.getElementById('item-status').value;
+  var recur=document.getElementById('item-recur').value;
+  var notes=document.getElementById('item-notes').value.trim();
+  var recurEnd=document.getElementById('item-recur-end').value;
+  var bsStep=parseInt((document.getElementById('item-bs-step')||{value:'0'}).value)||0;
+  if(!name){notify('error','Please enter a description');return;}
+  if(amount<=0){notify('error','Amount must be greater than zero');return;}
+  if(!date){notify('error','Please select a date');return;}
+  if(editingItemId){
+    var item=items.find(function(it){return it.id===editingItemId;});
+    if(item)Object.assign(item,{name:name,amount:amount,date:date,category:cat,status:status,recur:recur,notes:notes,type:iType,babyStep:iType==='expense'?bsStep:0});
+    notify('success','\u2713 Updated');
+  } else {
+    var base={id:'item_'+(itemIdCounter++),name:name,type:iType,amount:amount,date:date,category:cat,status:status,recur:recur,notes:notes,babyStep:iType==='expense'?bsStep:0};
+    items.push(base);
+    if(recur!=='none'&&recurEnd){
+      var startD=parseYmd(date);
+      var ep=recurEnd.split('-');var eY=parseInt(ep[0]),eM=parseInt(ep[1]);
+      var cur=new Date(startD);
+      while(true){
+        if(recur==='weekly')cur.setDate(cur.getDate()+7);
+        else if(recur==='monthly')cur.setMonth(cur.getMonth()+1);
+        else if(recur==='monthly-last')cur=new Date(cur.getFullYear(),cur.getMonth()+2,0);
+        if(cur.getFullYear()>eY||(cur.getFullYear()===eY&&cur.getMonth()+1>eM))break;
+        items.push(Object.assign({},base,{id:'item_'+(itemIdCounter++),date:ymd(cur)}));
+      }
+    }
+    notify('success','\u2713 Added');
+  }
+  closeItemModal();renderAll();markUnsaved();
+}
+
+function deleteCurrentItem(){
+  if(!editingItemId)return;
+  if(!confirm('Delete this transaction?'))return;
+  items=items.filter(function(it){return it.id!==editingItemId;});
+  closeItemModal();closeDetail();renderAll();markUnsaved();notify('info','Deleted');
+}
+
+function showDetail(id){
+  var item=items.find(function(it){return it.id===id;});if(!item)return;
+  selItemId=id;
+  var panel=document.getElementById('dp'),body=document.getElementById('dp-body');
+  panel.classList.remove('hidden');
+  var isInc=item.type==='income';
+  var cat=catById(item.category);
+  body.innerHTML='<div class="dp-name">'+item.name+'</div>'+
+    '<div class="dp-amt" style="color:'+(isInc?'var(--green2)':'var(--red2)')+'">'+( isInc?'+':'\u2212')+fmt(item.amount)+'</div>'+
+    '<div class="dp-row"><div class="dp-k">Date</div><div class="dp-v">'+fmtDate(item.date)+'</div></div>'+
+    '<div class="dp-row"><div class="dp-k">Type</div><div class="dp-v" style="color:'+(isInc?'var(--green2)':'var(--red2)')+'">'+( isInc?'\u25b2 Income':'\u25bc Expense')+'</div></div>'+
+    '<div class="dp-row"><div class="dp-k">Category</div><div class="dp-v" style="display:flex;align-items:center;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:'+cat.color+';display:inline-block"></span>'+cat.name+'</div></div>'+
+    '<div class="dp-row"><div class="dp-k">Status</div><div class="chip '+item.status+'">'+item.status+'</div></div>'+
+    (item.notes?'<div class="dp-row" style="align-items:flex-start;flex-direction:column;gap:4px"><div class="dp-k">Notes</div><div class="dp-v" style="line-height:1.5">'+item.notes+'</div></div>':'')+
+    '<div class="dp-actions"><button class="tbtn" onclick="openEditItem(\''+item.id+'\')" style="width:100%">\u270e Edit</button>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="tbtn tbtn-g" onclick="setStatus(\''+item.id+'\',\'paid\')" style="font-size:.56rem">\u2713 Paid</button>'+
+    '<button class="tbtn" onclick="setStatus(\''+item.id+'\',\'scheduled\')" style="font-size:.56rem">\u21ba Reschedule</button></div></div>';
+}
+
+function setStatus(id,status){
+  var item=items.find(function(it){return it.id===id;});
+  if(item){item.status=status;renderAll();markUnsaved();showDetail(id);}
+}
+function closeDetail(){document.getElementById('dp').classList.add('hidden');selItemId=null;}
+
+function openSettings(){
+  document.getElementById('set-opening').value=openingBalance;
+  document.getElementById('set-name').value=userName||'';
+  document.getElementById('settings-modal').classList.remove('hidden');
+}
+function closeSettings(){document.getElementById('settings-modal').classList.add('hidden');}
+function saveSettings(){
+  openingBalance=parseFloat(document.getElementById('set-opening').value)||0;
+  userName=document.getElementById('set-name').value.trim();
+  closeSettings();renderAll();markUnsaved();notify('success','\u2713 Settings saved');
+}
+function confirmClear(){
+  if(confirm('Clear ALL data? This cannot be undone.')){items=[];itemIdCounter=1;openingBalance=0;babysteps={};closeSettings();renderAll();markUnsaved();notify('info','All data cleared');}
+}
+function exportData(){
+  var blob=new Blob([buildPayload()],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='personal_planner_backup.json';a.click();
+}
+
+function buildPayload(){
+  return JSON.stringify({items:items,itemIdCounter:itemIdCounter,openingBalance:openingBalance,userName:userName,babysteps:babysteps,currentView:currentView,appearance:document.body.getAttribute('data-theme')||'dark',savedAt:new Date().toISOString()});
+}
+
+function saveData(){
+  var payload=buildPayload();
+  try{localStorage.setItem((window.PP_STORAGE_KEY||'personal_planner_v1'),payload);}catch(e){}
+  var html=document.documentElement.outerHTML;
+  var TAG_OPEN='\x3cscript id="planner-data-seed"';
+  var TAG_CLOSE='</' + 'script>';
+  var s0=html.indexOf(TAG_OPEN);
+  var s1=html.indexOf(TAG_CLOSE,s0)+TAG_CLOSE.length;
+  if(s0===-1){markSaved();notify('success','Saved to browser');return;}
+  var newHtml=html.substring(0,s0)+'\x3cscript id="planner-data-seed" type="application/json">'+payload+'\x3c/script>'+html.substring(s1);
+  var blob=new Blob([newHtml],{type:'text/html'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='personal_planner.html';a.click();
+  URL.revokeObjectURL(a.href);
+  markSaved();notify('success','\u2713 Downloaded updated file');
+}
+
+function loadSavedData(){
+  var raw=null;
+  try{var seed=document.getElementById('planner-data-seed');raw=seed?seed.textContent.trim():null;if(!raw||raw==='null')raw=null;}catch(e){}
+  if(!raw)try{raw=localStorage.getItem(window.PP_STORAGE_KEY||'personal_planner_v1');}catch(e){}
+  if(!raw)return;
+  try{
+    var d=JSON.parse(raw);
+    if(Array.isArray(d.items))items=d.items;
+    if(d.itemIdCounter)itemIdCounter=d.itemIdCounter;
+    if(d.openingBalance!==undefined)openingBalance=d.openingBalance;
+    if(d.userName)userName=d.userName;
+    if(d.babysteps)babysteps=d.babysteps;
+    if(d.currentView)currentView=d.currentView;
+    if(d.appearance)document.body.setAttribute('data-theme',d.appearance);
+  }catch(e){console.warn('Load error',e);}
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+  loadSavedData();
+  switchView(currentView);
+  renderSidebar();
+  renderStatusBar();
+  markSaved();
+});
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){document.querySelectorAll('.modal-bg').forEach(function(el){el.classList.add('hidden');});closeDetail();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveData();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='n'){e.preventDefault();openAddItem();}
+});
+</script>
+
+<script>
+
+var items=[],itemIdCounter=1,openingBalance=0,userName='',babysteps={},currentView='dashboard',viewDate=new Date(),miniDate=new Date(),editingItemId=null,selItemId=null,iType='income';
+
+var CATS={
+  income:[
+    {id:'salary',name:'Salary / Wages',color:'#34d399'},
+    {id:'freelance',name:'Freelance / Self-employed',color:'#60a5fa'},
+    {id:'benefits',name:'Benefits / Allowances',color:'#a78bfa'},
+    {id:'rental',name:'Rental Income',color:'#22d3ee'},
+    {id:'other-inc',name:'Other Income',color:'#fbbf24'}
+  ],
+  expense:[
+    {id:'housing',name:'Housing / Rent / Mortgage',color:'#f87171'},
+    {id:'food',name:'Food & Groceries',color:'#fb923c'},
+    {id:'transport',name:'Transport',color:'#fbbf24'},
+    {id:'utilities',name:'Utilities & Bills',color:'#38bdf8'},
+    {id:'health',name:'Health & Medical',color:'#4ade80'},
+    {id:'entertainment',name:'Entertainment & Dining',color:'#e879f9'},
+    {id:'savings',name:'Savings / Emergency Fund',color:'#34d399'},
+    {id:'debt',name:'Debt Repayments',color:'#f43f5e'},
+    {id:'insurance',name:'Insurance',color:'#fb7185'},
+    {id:'clothing',name:'Clothing',color:'#c084fc'},
+    {id:'personal',name:'Personal Care',color:'#94a3b8'},
+    {id:'charity',name:'Charity / Giving',color:'#86efac'}
+  ]
+};
+
+var BABY_STEPS=[
+  {id:1,name:'Baby Step 1 — £1,000 Starter Emergency Fund',short:'£1,000 starter emergency fund',
+   desc:'Save £1,000 as fast as possible — your starter safety net before anything else.',
+   tip:'Sell things, pick up extra shifts, cut subscriptions — do whatever it takes. This is done in weeks, not months. The £1,000 stops small emergencies becoming big debt. Pause all investing and extra debt payments until this is done.',
+   hasGoal:true,goalDefault:1000,goalLabel:'Target (£)',curLabel:'Saved so far (£)',color:'#fbbf24',rev:false},
+  {id:2,name:'Baby Step 2 — Pay Off All Debt (Debt Snowball)',short:'Debt snowball — all non-mortgage debt',
+   desc:'List debts smallest to largest balance (ignore interest rates). Attack the smallest with everything while paying minimums on the rest.',
+   tip:'The snowball works because it\'s about momentum, not maths. List every credit card, store card, car loan, personal loan, and student loan by balance. Pay off the smallest first. When it\'s gone, roll that payment to the next. Each eliminated debt frees up cash and energy for the next.',
+   hasGoal:true,goalDefault:0,goalLabel:'Total debt at start (£)',curLabel:'Debt remaining (£)',color:'#f43f5e',rev:true},
+  {id:3,name:'Baby Step 3 — 3–6 Months of Expenses in Savings',short:'Full emergency fund (3–6 months expenses)',
+   desc:'Now build a fully funded emergency fund of 3 to 6 months of living expenses.',
+   tip:'Add up your monthly essentials: rent/mortgage, food, utilities, transport, insurance. Multiply by 3 (stable job) to 6 (irregular income or single income). Keep it in an easy-access, high-interest savings account — not invested. This is your protection against redundancy, illness, or major unexpected cost.',
+   hasGoal:true,goalDefault:0,goalLabel:'Target amount (£)',curLabel:'Saved so far (£)',color:'#34d399',rev:false},
+  {id:4,name:'Baby Step 4 — Invest 15% of Income for Retirement',short:'15% into retirement investing',
+   desc:'Invest 15% of your gross household income into pension and Stocks & Shares ISA.',
+   tip:'In the UK: start with your workplace pension — maximise employer matching first (free money). Then contribute to a Stocks & Shares ISA (£20,000/year allowance, 2024/25). Use low-cost global index funds. Don\'t pick stocks. Time in the market beats timing the market every time.',
+   hasGoal:false,color:'#60a5fa'},
+  {id:5,name:'Baby Step 5 — Save for Children\'s Education',short:'Junior ISA / children\'s education savings',
+   desc:'Save for children\'s education or future using a Junior ISA or savings account.',
+   tip:'Open a Junior ISA for each child (up to £9,000/year). Consider university tuition (up to £9,535/year in England), living costs, and alternatives. Do this alongside Step 4, not instead of it. Steps 4, 5, and 6 happen simultaneously.',
+   hasGoal:true,goalDefault:0,goalLabel:'Target per child (£)',curLabel:'Saved so far (£)',color:'#a78bfa',rev:false},
+  {id:6,name:'Baby Step 6 — Pay Off Your Mortgage Early',short:'Overpay the mortgage to clear it early',
+   desc:'Throw all extra money at your mortgage until it is completely paid off.',
+   tip:'Every extra pound reduces your principal and cuts months or years off your term. Even £100/month extra can save tens of thousands in interest. Check your lender\'s overpayment rules — most allow up to 10% of the outstanding balance per year without early repayment charges. Being mortgage-free is true financial freedom.',
+   hasGoal:true,goalDefault:0,goalLabel:'Mortgage balance at start (£)',curLabel:'Balance remaining (£)',color:'#fb923c',rev:true},
+  {id:7,name:'Baby Step 7 — Build Wealth and Give Generously',short:'Build wealth — live and give like no one else',
+   desc:'Debt-free with a paid-off home. Now build wealth, enjoy life, and give generously.',
+   tip:'Continue maxing your ISA and pension. Consider investment properties, diversified index fund portfolios, or building a business. Give generously — to charity, to family, to causes you believe in. This is the reward Dave Ramsey promises: "If you will live like no one else, later you can live like no one else."',
+   hasGoal:false,color:'#22d3ee'}
+];
+
+var ALL_CATS=[].concat(CATS.income,CATS.expense);
+function catById(id){return ALL_CATS.find(function(c){return c.id===id;})||{id:'misc',name:'Misc',color:'#94a3b8'};}
+function catColor(id){return catById(id).color;}
+
+function fmt(n){return '£'+Math.abs(n||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtSigned(n){return (n>=0?'+':'−')+fmt(n);}
+function parseYmd(s){var p=s.split('-');return new Date(parseInt(p[0]),parseInt(p[1])-1,parseInt(p[2]));}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function todayYmd(){return ymd(new Date());}
+function fmtDate(s){if(!s)return '';return parseYmd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+function fmtShort(s){if(!s)return '';return parseYmd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});}
+
+function notify(type,msg,dur){
+  dur=dur||3500;
+  var c=document.getElementById('notif'),el=document.createElement('div');
+  el.className='notif '+type;el.textContent=msg;c.appendChild(el);
+  setTimeout(function(){el.remove();},dur);
+}
+function markUnsaved(){var el=document.getElementById('sb-save');if(el){el.textContent='● Unsaved';el.style.color='var(--amber2)';}}
+function markSaved(){var el=document.getElementById('sb-save');if(el){el.textContent='Saved ✓';el.style.color='var(--green2)';setTimeout(function(){if(el){el.textContent='Saved';el.style.color='var(--text-muted)';}},2500);}}
+
+function toggleTheme(){
+  var isDark=document.body.getAttribute('data-theme')==='dark';
+  document.body.setAttribute('data-theme',isDark?'light':'dark');
+  markUnsaved();
+}
+
+function switchView(v){
+  currentView=v;
+  ['dashboard','month','week','babysteps'].forEach(function(x){
+    var btn=document.getElementById('vbtn-'+x);
+    if(btn)btn.classList.toggle('active',x===v);
+  });
+  renderMainView();
+}
+
+function renderAll(){renderTopbar();renderSidebar();renderMainView();renderStatusBar();}
+function renderStatusBar(){var el=document.getElementById('sb-item-count');if(el)el.textContent=items.length+' item'+(items.length!==1?'s':'');}
+
+function renderTopbar(){
+  var el=document.getElementById('topbar-stats');if(!el)return;
+  var now=new Date();now.setHours(0,0,0,0);
+  var m=now.getMonth(),y=now.getFullYear();
+  var mi=items.filter(function(it){if(!it.date)return false;var d=parseYmd(it.date);return d.getFullYear()===y&&d.getMonth()===m;});
+  var inc=mi.filter(function(i){return i.type==='income';}).reduce(function(s,i){return s+i.amount;},0);
+  var exp=mi.filter(function(i){return i.type==='expense';}).reduce(function(s,i){return s+i.amount;},0);
+  var net=inc-exp;
+  el.innerHTML='<div class="tstat"><div class="tstat-label">This Month In</div><div class="tstat-val" style="color:var(--green2)">'+fmt(inc)+'</div></div>'+
+    '<div class="tstat"><div class="tstat-label">This Month Out</div><div class="tstat-val" style="color:var(--red2)">'+fmt(exp)+'</div></div>'+
+    '<div class="tstat"><div class="tstat-label">Net</div><div class="tstat-val" style="color:'+(net>=0?'var(--green2)':'var(--red2)')+'">'+fmtSigned(net)+'</div></div>';
+}
+
+function renderSidebar(){renderMiniCal();renderBalance();renderUpcoming();}
+
+function renderMiniCal(){
+  var el=document.getElementById('mini-cal');if(!el)return;
+  var yr=miniDate.getFullYear(),mo=miniDate.getMonth();
+  var mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var dow=(new Date(yr,mo,1).getDay()+6)%7;
+  var dim=new Date(yr,mo+1,0).getDate();
+  var today=new Date();today.setHours(0,0,0,0);
+  var itemDays=new Set(items.filter(function(it){if(!it.date)return false;var d=parseYmd(it.date);return d.getFullYear()===yr&&d.getMonth()===mo;}).map(function(it){return parseYmd(it.date).getDate();}));
+  var h='<div class="mini-nav-row"><button class="mini-nav" onclick="miniDate=new Date(miniDate.getFullYear(),miniDate.getMonth()-1,1);renderSidebar()">&#8249;</button><div class="mini-title">'+mn[mo]+' '+yr+'</div><button class="mini-nav" onclick="miniDate=new Date(miniDate.getFullYear(),miniDate.getMonth()+1,1);renderSidebar()">&#8250;</button></div><div class="mini-grid">';
+  ['M','T','W','T','F','S','S'].forEach(function(d){h+='<div class="mini-dow">'+d+'</div>';});
+  for(var i=0;i<dow;i++){var pd=new Date(yr,mo,1-dow+i).getDate();h+='<div class="mini-day ot">'+pd+'</div>';}
+  for(var d=1;d<=dim;d++){
+    var isT=yr===today.getFullYear()&&mo===today.getMonth()&&d===today.getDate();
+    var hasI=itemDays.has(d);
+    h+='<div class="mini-day'+(isT?' td':'')+(hasI?' hi':'')+'" onclick="viewDate=new Date('+yr+','+mo+','+d+');switchView(\'month\')">'+d+'</div>';
+  }
+  h+='</div>';el.innerHTML=h;
+}
+
+function renderBalance(){
+  var el=document.getElementById('sb-balance'),sub=document.getElementById('sb-bal-sub');if(!el)return;
+  var pI=items.filter(function(it){return it.type==='income'&&it.status==='paid'&&it.date;}).reduce(function(s,i){return s+i.amount;},0);
+  var pE=items.filter(function(it){return it.type==='expense'&&it.status==='paid'&&it.date;}).reduce(function(s,i){return s+i.amount;},0);
+  var bal=openingBalance+pI-pE;
+  el.textContent=fmt(bal);el.style.color=bal>=0?'var(--green2)':'var(--red2)';
+  if(sub)sub.textContent='Opening: '+fmt(openingBalance);
+}
+
+function renderUpcoming(){
+  var el=document.getElementById('upc-list');if(!el)return;
+  var today=new Date();today.setHours(0,0,0,0);
+  var soon=new Date(today);soon.setDate(soon.getDate()+14);
+  var upc=items.filter(function(it){return it.date&&parseYmd(it.date)>=today&&parseYmd(it.date)<=soon&&it.status!=='paid';}).sort(function(a,b){return a.date.localeCompare(b.date);}).slice(0,8);
+  if(!upc.length){el.innerHTML='<div style="font-size:.56rem;color:var(--text-muted);padding:10px 12px">Nothing due in 14 days</div>';return;}
+  el.innerHTML=upc.map(function(it){
+    return '<div class="upc-item" onclick="showDetail(\''+it.id+'\')">'+
+      '<div class="upc-dot" style="background:'+catColor(it.category)+'"></div>'+
+      '<div class="upc-name">'+it.name+'</div>'+
+      '<div class="upc-date">'+fmtShort(it.date)+'</div>'+
+      '<div class="upc-amt" style="color:'+(it.type==='income'?'var(--green2)':'var(--red2)')+'">'+
+      (it.type==='income'?'+':'−')+fmt(it.amount)+'</div></div>';
+  }).join('');
+}
+
+function renderMainView(){
+  var area=document.getElementById('cal-area');if(!area)return;
+  if(currentView==='dashboard')renderDashboard(area);
+  else if(currentView==='month')renderMonth(area);
+  else if(currentView==='week')renderWeek(area);
+  else if(currentView==='babysteps')renderBabySteps(area);
+}
+
+function renderDashboard(area){
+  var now=new Date();now.setHours(0,0,0,0);
+  var months=[];
+  for(var i=11;i>=0;i--){var dd=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({yr:dd.getFullYear(),mo:dd.getMonth(),label:dd.toLocaleDateString('en-GB',{month:'short',year:'2-digit'})});}
+  var md=months.map(function(m){
+    var mi=items.filter(function(it){if(!it.date)return false;var d=parseYmd(it.date);return d.getFullYear()===m.yr&&d.getMonth()===m.mo;});
+    return {yr:m.yr,mo:m.mo,label:m.label,inc:mi.filter(function(i){return i.type==='income';}).reduce(function(s,i){return s+i.amount;},0),exp:mi.filter(function(i){return i.type==='expense';}).reduce(function(s,i){return s+i.amount;},0)};
+  });
+  var totInc=md.reduce(function(s,m){return s+m.inc;},0),totExp=md.reduce(function(s,m){return s+m.exp;},0),net=totInc-totExp;
+  var bsDone=BABY_STEPS.filter(function(bs){return (babysteps[bs.id]&&babysteps[bs.id].status||'pending')==='done';}).length;
+  var bsActive=BABY_STEPS.find(function(bs){return (babysteps[bs.id]&&babysteps[bs.id].status||'pending')==='active';});
+  var catTotals={};
+  items.filter(function(it){return it.type==='expense'&&it.date;}).forEach(function(it){catTotals[it.category]=(catTotals[it.category]||0)+it.amount;});
+  var catSorted=Object.entries(catTotals).sort(function(a,b){return b[1]-a[1];}).slice(0,6);
+  var maxCat=catSorted.length?catSorted[0][1]:1;
+  var maxBar=Math.max.apply(null,md.map(function(m){return Math.max(m.inc,m.exp);}));maxBar=Math.max(maxBar,1);
+  var barH=64;
+  var svH=56;
+  var sparkVals=md.map(function(m){return m.inc-m.exp;});
+  var sMin=Math.min.apply(null,sparkVals),sMax=Math.max.apply(null,sparkVals);sMax=Math.max(sMax,sMin+1);
+  var sRange=sMax-sMin;
+  var sparkPts=sparkVals.map(function(v,i){var x=(i/(sparkVals.length-1))*100;var y=svH-((v-sMin)/sRange*svH);return x+','+y;}).join(' ');
+
+  var bsRows=BABY_STEPS.map(function(bs){
+    var status=(babysteps[bs.id]&&babysteps[bs.id].status)||'pending';
+    var col=status==='done'?'var(--green2)':status==='active'?'var(--accent2)':'var(--text-muted)';
+    var icon=status==='done'?'&#10003;':status==='active'?'&#9658;':'&#9675;';
+    return '<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="switchView(\'babysteps\')">'+
+      '<div style="font-size:.65rem;font-weight:700;color:'+col+';width:16px;flex-shrink:0">'+icon+'</div>'+
+      '<div style="font-size:.58rem;color:'+(status==='done'?'var(--text-muted)':'var(--text-dim)')+(status==='done'?';text-decoration:line-through':'')+'">'+(bs.short)+'</div></div>';
+  }).join('');
+
+  var catRows=catSorted.length?catSorted.map(function(entry){var cat=catById(entry[0]);var total=entry[1];return '<div class="cat-row"><div class="cat-dot" style="background:'+cat.color+'"></div><div class="cat-name">'+cat.name+'</div><div class="cat-bar-w"><div class="cat-bar-f" style="width:'+Math.round(total/maxCat*100)+'%;background:'+cat.color+'"></div></div><div class="cat-amt">'+fmt(total)+'</div></div>';}).join(''):'<div style="font-size:.6rem;color:var(--text-muted);padding:20px 0">No expenses yet</div>';
+
+  var bars=md.map(function(m){return '<div class="bar-grp" title="'+m.label+'"><div class="bar i-bar" style="height:'+Math.max(2,m.inc/maxBar*barH)+'px"></div><div class="bar e-bar" style="height:'+Math.max(2,m.exp/maxBar*barH)+'px"></div></div>';}).join('');
+
+  area.innerHTML='<div class="dash-wrap">'+
+  '<div class="kpi-grid">'+
+    '<div class="kpi-card" onclick="switchView(\'month\')"><div class="kpi-label">Total Income (12mo)</div><div class="kpi-value" style="color:var(--green2)">'+fmt(totInc)+'</div><div class="kpi-sub">'+items.filter(function(i){return i.type==='income';}).length+' transactions</div></div>'+
+    '<div class="kpi-card" onclick="switchView(\'month\')"><div class="kpi-label">Total Expenses (12mo)</div><div class="kpi-value" style="color:var(--red2)">'+fmt(totExp)+'</div><div class="kpi-sub">'+items.filter(function(i){return i.type==='expense';}).length+' transactions</div></div>'+
+    '<div class="kpi-card"><div class="kpi-label">Net (12mo)</div><div class="kpi-value" style="color:'+(net>=0?'var(--green2)':'var(--red2)')+'">'+fmt(Math.abs(net))+'</div><div class="kpi-sub">'+(net>=0?'&#9650; Surplus':'&#9660; Deficit')+(totInc>0?' &mdash; '+((Math.abs(net)/totInc)*100).toFixed(1)+'%':'')+'</div></div>'+
+    '<div class="kpi-card" onclick="switchView(\'babysteps\')"><div class="kpi-label">Baby Steps Progress</div><div class="kpi-value" style="color:var(--teal2)">'+bsDone+'/7</div><div class="kpi-sub">'+(bsActive?'Working on: '+bsActive.short:bsDone===7?'All complete!':'Tap to view plan')+'</div></div>'+
+  '</div>'+
+  '<div class="dash-row c2">'+
+    '<div class="dash-card"><div class="dash-card-t">Monthly Cash Flow &mdash; last 12 months</div><div class="bar-chart">'+bars+'</div><div style="display:flex;justify-content:space-between;font-size:.48rem;color:var(--text-muted);margin-top:6px"><span>'+md[0].label+'</span><span>'+md[md.length-1].label+'</span></div><div style="display:flex;gap:12px;margin-top:8px;font-size:.5rem;color:var(--text-muted)"><span style="display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;background:var(--green2);border-radius:1px;display:inline-block;opacity:.8"></span>Income</span><span style="display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;background:var(--red2);border-radius:1px;display:inline-block;opacity:.8"></span>Expenses</span></div></div>'+
+    '<div class="dash-card"><div class="dash-card-t">Monthly Net (income &minus; expenses)</div><svg viewBox="0 0 100 '+svH+'" preserveAspectRatio="none" style="width:100%;height:'+svH+'px;display:block"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent2)" stop-opacity=".3"/><stop offset="100%" stop-color="var(--accent2)" stop-opacity="0"/></linearGradient></defs><polyline points="'+sparkPts+'" fill="none" stroke="var(--accent2)" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><polygon points="0,'+svH+' '+sparkPts+' 100,'+svH+'" fill="url(#sg)"/></svg><div style="display:flex;justify-content:space-between;font-size:.48rem;color:var(--text-muted);margin-top:4px"><span>'+md[0].label+'</span><span>'+md[md.length-1].label+'</span></div></div>'+
+  '</div>'+
+  '<div class="dash-row c2">'+
+    '<div class="dash-card"><div class="dash-card-t">Spending by Category (all time)</div>'+catRows+'</div>'+
+    '<div class="dash-card"><div class="dash-card-t">Dave Ramsey Baby Steps</div>'+bsRows+'</div>'+
+  '</div></div>';
+}
+
+function renderMonth(area){
+  var yr=viewDate.getFullYear(),mo=viewDate.getMonth();
+  var MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var today=new Date();today.setHours(0,0,0,0);
+  var firstDow=(new Date(yr,mo,1).getDay()+6)%7;
+  var dim=new Date(yr,mo+1,0).getDate();
+  var dayItems={};
+  items.filter(function(it){if(!it.date)return false;var d=parseYmd(it.date);return d.getFullYear()===yr&&d.getMonth()===mo;}).forEach(function(it){var d=parseYmd(it.date).getDate();if(!dayItems[d])dayItems[d]=[];dayItems[d].push(it);});
+  area.innerHTML='<div class="cal-hdr"><button class="cal-nav" onclick="viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()-1,1);renderMainView()">&#8249;</button><div class="cal-lbl">'+MN[mo]+' '+yr+'</div><button class="cal-nav" onclick="viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()+1,1);renderMainView()">&#8250;</button><button class="cal-td-btn" onclick="viewDate=new Date();renderMainView()">Today</button><div style="flex:1"></div><span style="font-size:.54rem;color:var(--text-muted)">Click a day to add</span></div>'+
+    '<div class="cal-dow-row"><div class="cal-dow">Mon</div><div class="cal-dow">Tue</div><div class="cal-dow">Wed</div><div class="cal-dow">Thu</div><div class="cal-dow">Fri</div><div class="cal-dow">Sat</div><div class="cal-dow">Sun</div></div>'+
+    '<div class="cal-grid" id="month-grid"></div>';
+  var grid=document.getElementById('month-grid');
+  for(var i=0;i<firstDow;i++){var c=document.createElement('div');c.className='cal-day ot';c.innerHTML='<div class="day-num">'+new Date(yr,mo,1-firstDow+i).getDate()+'</div>';grid.appendChild(c);}
+  for(var d=1;d<=dim;d++){
+    (function(day){
+      var date=new Date(yr,mo,day);
+      var isT=date.getTime()===today.getTime();
+      var c=document.createElement('div');
+      c.className='cal-day'+(isT?' td':'');
+      c.onclick=function(e){if(!e.target.closest('.cal-evt'))openAddItemOnDate(ymd(date));};
+      var evts=(dayItems[day]||[]).sort(function(a,b){return a.type.localeCompare(b.type);});
+      var h='<div class="day-num">'+day+'</div>';
+      evts.slice(0,3).forEach(function(it){
+        h+='<div class="cal-evt '+(it.type==='income'?'inc':'exp')+(it.status==='paid'?' paid':'')+'" onclick="showDetail(\''+it.id+'\');event.stopPropagation()"><div class="cal-evt-dot" style="background:'+catColor(it.category)+'"></div><div class="cal-evt-name">'+it.name+'</div><div class="cal-evt-amt">'+fmt(it.amount)+'</div></div>';
+      });
+      if(evts.length>3)h+='<div class="day-more">+'+( evts.length-3)+' more</div>';
+      c.innerHTML=h;grid.appendChild(c);
+    })(d);
+  }
+  var rem=(firstDow+dim)%7;if(rem!==0){rem=7-rem;}
+  for(var d2=1;d2<=rem;d2++){var c2=document.createElement('div');c2.className='cal-day ot';c2.innerHTML='<div class="day-num">'+d2+'</div>';grid.appendChild(c2);}
+}
+
+function renderWeek(area){
+  var today=new Date();today.setHours(0,0,0,0);
+  var dow=(viewDate.getDay()+6)%7;
+  var ws=new Date(viewDate);ws.setDate(viewDate.getDate()-dow);
+  var days=[];for(var i=0;i<7;i++){var d=new Date(ws);d.setDate(ws.getDate()+i);days.push(d);}
+  var wl=days[0].toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' \u2013 '+days[6].toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  var DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var cols=days.map(function(d,i){
+    var isT=d.getTime()===today.getTime();
+    var de=items.filter(function(it){return it.date===ymd(d);});
+    var evts=de.map(function(it){return '<div class="cal-evt '+(it.type==='income'?'inc':'exp')+(it.status==='paid'?' paid':'')+'" style="margin-bottom:4px" onclick="showDetail(\''+it.id+'\')"><div class="cal-evt-dot" style="background:'+catColor(it.category)+'"></div><div class="cal-evt-name">'+it.name+'</div><div class="cal-evt-amt">'+fmt(it.amount)+'</div></div>';}).join('');
+    return '<div class="wk-col"><div class="wk-col-hdr'+(isT?' tc':'')+'">'+DN[i]+'<span class="wk-num">'+d.getDate()+'</span></div><div style="padding:6px">'+evts+'<button onclick="openAddItemOnDate(\''+ymd(d)+'\')" style="background:none;border:1px dashed var(--border);border-radius:5px;color:var(--text-muted);font-size:.5rem;padding:3px 8px;cursor:pointer;width:100%;margin-top:2px">+ Add</button></div></div>';
+  }).join('');
+  area.innerHTML='<div class="cal-hdr"><button class="cal-nav" onclick="viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth(),viewDate.getDate()-7);renderMainView()">&#8249;</button><div class="cal-lbl" style="font-size:.72rem">'+wl+'</div><button class="cal-nav" onclick="viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth(),viewDate.getDate()+7);renderMainView()">&#8250;</button><button class="cal-td-btn" onclick="viewDate=new Date();renderMainView()">Today</button></div><div class="wk-grid">'+cols+'</div>';
+}
+
+function renderBabySteps(area){
+  var done=BABY_STEPS.filter(function(bs){return ((babysteps[bs.id]&&babysteps[bs.id].status)||'pending')==='done';}).length;
+  var pct=Math.round((done/7)*100);
+  var cards=BABY_STEPS.map(function(bs){
+    var data=babysteps[bs.id]||{};
+    var status=data.status||'pending';
+    var ex=!!data.expanded;
+    var nc=status==='done'?'d':status==='active'?'a':'p';
+    var badgeText=status==='done'?'&#10003; Complete':status==='active'?'&#9679; In Progress':'&#9675; Pending';
+    var goalHTML='';
+    if(bs.hasGoal){
+      var goal=parseFloat(data.goal)||bs.goalDefault||0;
+      var cur=parseFloat(data.current)||0;
+      var gPct=goal>0?Math.min(100,Math.max(0,(bs.rev?(goal-cur)/goal:cur/goal)*100)):0;
+      goalHTML='<div class="bs-goal-row"><div class="bs-goal-lbl">'+bs.goalLabel+'</div><input class="bs-goal-input" type="number" min="0" step="0.01" value="'+(goal||'')+'" placeholder="'+(bs.goalDefault||0)+'" onchange="updateBS('+bs.id+',\'goal\',this.value)" oninput="refreshBSBar('+bs.id+')"><div class="bs-goal-lbl">'+bs.curLabel+'</div><input class="bs-goal-input" type="number" min="0" step="0.01" value="'+(cur||'')+'" placeholder="0.00" onchange="updateBS('+bs.id+',\'current\',this.value)" oninput="refreshBSBar('+bs.id+')"></div><div id="bs-bar-'+bs.id+'">'+buildBSBar(bs,data)+'</div>';
+    }
+    return '<div class="bs-card'+(status==='active'?' active-step':'')+(status==='done'?' done-step':'')+(ex?' ex':'')+'" id="bs-card-'+bs.id+'">'+
+      '<div class="bs-card-hdr" onclick="toggleBS('+bs.id+')">'+
+        '<div class="bs-num '+nc+'">'+(status==='done'?'&#10003;':bs.id)+'</div>'+
+        '<div class="bs-info"><div class="bs-name">'+bs.name+'</div><div class="bs-desc">'+bs.desc+'</div></div>'+
+        '<div class="bs-badge '+nc+'">'+badgeText+'</div>'+
+      '</div>'+
+      '<div class="bs-body">'+
+        '<div class="bs-tip">'+bs.tip+'</div>'+
+        goalHTML+
+        '<div class="bs-notes"><div class="bs-notes-lbl">Notes</div><textarea placeholder="Add notes, milestones..." onchange="updateBS('+bs.id+',\'notes\',this.value)">'+(data.notes||'')+'</textarea></div>'+
+        '<div class="bs-status-row">'+
+          '<button class="bs-sbtn'+(status==='pending'?' sp':'')+'" onclick="setBSStatus('+bs.id+',\'pending\')">Pending</button>'+
+          '<button class="bs-sbtn'+(status==='active'?' sa':'')+'" onclick="setBSStatus('+bs.id+',\'active\')">In Progress</button>'+
+          '<button class="bs-sbtn'+(status==='done'?' sd':'')+'" onclick="setBSStatus('+bs.id+',\'done\')">Complete &#10003;</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+  area.innerHTML='<div class="bs-wrap">'+
+    '<div class="bs-top"><div><div class="bs-title">Dave Ramsey\'s<br><em>7 Baby Steps</em></div><div class="bs-subtitle">'+done+' of 7 complete &middot; Your personal financial freedom plan</div></div><div><div class="bs-pct">'+pct+'%</div><div class="bs-pct-lbl">COMPLETE</div></div></div>'+
+    '<div class="bs-track"><div class="bs-fill" style="width:'+pct+'%"></div></div>'+
+    cards+
+    '<div style="margin-top:22px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-size:.6rem;color:var(--text-muted);line-height:1.75"><strong style="color:var(--text-dim)">About Dave Ramsey\'s Baby Steps</strong><br>A proven, sequential plan to eliminate debt and build wealth. Follow them in order. Steps 4, 5 and 6 run simultaneously once reached. Source: daveramsey.com</div>'+
+  '</div>';
+}
+
+function buildBSBar(bs,data){
+  var goal=parseFloat(data.goal)||bs.goalDefault||0;
+  var cur=parseFloat(data.current)||0;
+  if(!goal)return '';
+  var raw=bs.rev?Math.max(0,goal-cur):cur;
+  var pct=Math.min(100,Math.max(0,(raw/goal)*100));
+  return '<div class="bs-bar-w"><div class="bs-bar-f" style="width:'+pct.toFixed(1)+'%;background:'+bs.color+'"></div></div>'+
+    '<div class="bs-bar-meta"><span>'+(bs.rev?'Progress':'Saved')+': \u00a3'+cur.toLocaleString('en-GB',{minimumFractionDigits:2})+'</span><span>'+pct.toFixed(0)+'% of \u00a3'+goal.toLocaleString('en-GB',{minimumFractionDigits:2})+'</span></div>';
+}
+
+function refreshBSBar(id){
+  var bs=BABY_STEPS.find(function(b){return b.id===id;});
+  if(!babysteps[id])babysteps[id]={};
+  var inputs=document.querySelectorAll('#bs-card-'+id+' .bs-goal-input');
+  if(inputs.length>=2){babysteps[id].goal=parseFloat(inputs[0].value)||0;babysteps[id].current=parseFloat(inputs[1].value)||0;}
+  var bar=document.getElementById('bs-bar-'+id);
+  if(bar&&bs)bar.innerHTML=buildBSBar(bs,babysteps[id]);
+  markUnsaved();
+}
+
+function toggleBS(id){
+  if(!babysteps[id])babysteps[id]={};
+  babysteps[id].expanded=!babysteps[id].expanded;
+  var card=document.getElementById('bs-card-'+id);
+  if(card)card.classList.toggle('ex',!!babysteps[id].expanded);
+}
+
+function updateBS(id,field,value){
+  if(!babysteps[id])babysteps[id]={};
+  babysteps[id][field]=(field==='goal'||field==='current')?(parseFloat(value)||0):value;
+  markUnsaved();
+}
+
+function setBSStatus(id,status){
+  if(!babysteps[id])babysteps[id]={};
+  babysteps[id].status=status;
+  markUnsaved();
+  renderBabySteps(document.getElementById('cal-area'));
+}
+
+function populateCatSelect(type){
+  var sel=document.getElementById('item-cat');if(!sel)return;
+  sel.innerHTML=CATS[type].map(function(c){return '<option value="'+c.id+'">'+c.name+'</option>';}).join('');
+}
+
+function setItemType(type){
+  iType=type;
+  document.getElementById('type-inc').className='type-btn'+(type==='income'?' ia':'');
+  document.getElementById('type-exp').className='type-btn'+(type==='expense'?' ea':'');
+  populateCatSelect(type);
+}
+
+function openAddItem(){
+  editingItemId=null;
+  document.getElementById('item-modal-title').textContent='Add Transaction';
+  document.getElementById('item-name').value='';
+  document.getElementById('item-amount').value='';
+  document.getElementById('item-date').value=todayYmd();
+  document.getElementById('item-notes').value='';
+  document.getElementById('item-status').value='scheduled';
+  document.getElementById('item-recur').value='none';
+  document.getElementById('recur-end').style.display='none';
+  document.getElementById('item-del-btn').style.display='none';
+  setItemType('income');
+  document.getElementById('item-modal').classList.remove('hidden');
+  setTimeout(function(){document.getElementById('item-name').focus();},50);
+}
+
+function openAddItemOnDate(dateStr){openAddItem();document.getElementById('item-date').value=dateStr;}
+
+function openEditItem(id){
+  var item=items.find(function(it){return it.id===id;});if(!item)return;
+  editingItemId=id;
+  document.getElementById('item-modal-title').textContent='Edit Transaction';
+  setItemType(item.type);
+  document.getElementById('item-name').value=item.name;
+  document.getElementById('item-amount').value=item.amount;
+  document.getElementById('item-date').value=item.date;
+  document.getElementById('item-notes').value=item.notes||'';
+  document.getElementById('item-status').value=item.status;
+  document.getElementById('item-recur').value=item.recur||'none';
+  document.getElementById('item-del-btn').style.display='';
+  document.getElementById('recur-end').style.display=(item.recur&&item.recur!=='none')?'':'none';
+  var bsStepEl=document.getElementById('item-bs-step');if(bsStepEl)bsStepEl.value=item.babyStep||0;
+  var bsRowEl=document.getElementById('item-bs-row');if(bsRowEl)bsRowEl.style.display=item.type==='expense'?'':'none';
+  setTimeout(function(){var s=document.getElementById('item-cat');if(s)s.value=item.category;},20);
+  document.getElementById('item-modal').classList.remove('hidden');
+}
+
+function closeItemModal(){document.getElementById('item-modal').classList.add('hidden');editingItemId=null;}
+
+document.addEventListener('DOMContentLoaded',function(){
+  document.getElementById('item-recur').addEventListener('change',function(){
+    document.getElementById('recur-end').style.display=this.value!=='none'?'':'none';
+  });
+});
+
+function saveItem(){
+  var name=document.getElementById('item-name').value.trim();
+  var amount=parseFloat(document.getElementById('item-amount').value)||0;
+  var date=document.getElementById('item-date').value;
+  var cat=document.getElementById('item-cat').value;
+  var status=document.getElementById('item-status').value;
+  var recur=document.getElementById('item-recur').value;
+  var notes=document.getElementById('item-notes').value.trim();
+  var recurEnd=document.getElementById('item-recur-end').value;
+  if(!name){notify('error','Please enter a description');return;}
+  if(amount<=0){notify('error','Amount must be greater than zero');return;}
+  if(!date){notify('error','Please select a date');return;}
+  if(editingItemId){
+    var item=items.find(function(it){return it.id===editingItemId;});
+    if(item)Object.assign(item,{name:name,amount:amount,date:date,category:cat,status:status,recur:recur,notes:notes,type:iType});
+    notify('success','\u2713 Updated');
+  } else {
+    var base={id:'item_'+(itemIdCounter++),name:name,type:iType,amount:amount,date:date,category:cat,status:status,recur:recur,notes:notes};
+    items.push(base);
+    if(recur!=='none'&&recurEnd){
+      var startD=parseYmd(date);
+      var ep=recurEnd.split('-');var eY=parseInt(ep[0]),eM=parseInt(ep[1]);
+      var cur=new Date(startD);
+      while(true){
+        if(recur==='weekly')cur.setDate(cur.getDate()+7);
+        else if(recur==='monthly')cur.setMonth(cur.getMonth()+1);
+        else if(recur==='monthly-last')cur=new Date(cur.getFullYear(),cur.getMonth()+2,0);
+        if(cur.getFullYear()>eY||(cur.getFullYear()===eY&&cur.getMonth()+1>eM))break;
+        items.push(Object.assign({},base,{id:'item_'+(itemIdCounter++),date:ymd(cur)}));
+      }
+    }
+    notify('success','\u2713 Added');
+  }
+  closeItemModal();renderAll();markUnsaved();
+}
+
+function deleteCurrentItem(){
+  if(!editingItemId)return;
+  if(!confirm('Delete this transaction?'))return;
+  items=items.filter(function(it){return it.id!==editingItemId;});
+  closeItemModal();closeDetail();renderAll();markUnsaved();notify('info','Deleted');
+}
+
+function showDetail(id){
+  var item=items.find(function(it){return it.id===id;});if(!item)return;
+  selItemId=id;
+  var panel=document.getElementById('dp'),body=document.getElementById('dp-body');
+  panel.classList.remove('hidden');
+  var isInc=item.type==='income';
+  var cat=catById(item.category);
+  body.innerHTML='<div class="dp-name">'+item.name+'</div>'+
+    '<div class="dp-amt" style="color:'+(isInc?'var(--green2)':'var(--red2)')+'">'+( isInc?'+':'\u2212')+fmt(item.amount)+'</div>'+
+    '<div class="dp-row"><div class="dp-k">Date</div><div class="dp-v">'+fmtDate(item.date)+'</div></div>'+
+    '<div class="dp-row"><div class="dp-k">Type</div><div class="dp-v" style="color:'+(isInc?'var(--green2)':'var(--red2)')+'">'+( isInc?'\u25b2 Income':'\u25bc Expense')+'</div></div>'+
+    '<div class="dp-row"><div class="dp-k">Category</div><div class="dp-v" style="display:flex;align-items:center;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:'+cat.color+';display:inline-block"></span>'+cat.name+'</div></div>'+
+    '<div class="dp-row"><div class="dp-k">Status</div><div class="chip '+item.status+'">'+item.status+'</div></div>'+
+    (item.notes?'<div class="dp-row" style="align-items:flex-start;flex-direction:column;gap:4px"><div class="dp-k">Notes</div><div class="dp-v" style="line-height:1.5">'+item.notes+'</div></div>':'')+
+    '<div class="dp-actions"><button class="tbtn" onclick="openEditItem(\''+item.id+'\')" style="width:100%">\u270e Edit</button>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="tbtn tbtn-g" onclick="setStatus(\''+item.id+'\',\'paid\')" style="font-size:.56rem">\u2713 Paid</button>'+
+    '<button class="tbtn" onclick="setStatus(\''+item.id+'\',\'scheduled\')" style="font-size:.56rem">\u21ba Reschedule</button></div></div>';
+}
+
+function setStatus(id,status){
+  var item=items.find(function(it){return it.id===id;});
+  if(item){item.status=status;renderAll();markUnsaved();showDetail(id);}
+}
+function closeDetail(){document.getElementById('dp').classList.add('hidden');selItemId=null;}
+
+function openSettings(){
+  document.getElementById('set-opening').value=openingBalance;
+  document.getElementById('set-name').value=userName||'';
+  document.getElementById('settings-modal').classList.remove('hidden');
+}
+function closeSettings(){document.getElementById('settings-modal').classList.add('hidden');}
+function saveSettings(){
+  openingBalance=parseFloat(document.getElementById('set-opening').value)||0;
+  userName=document.getElementById('set-name').value.trim();
+  closeSettings();renderAll();markUnsaved();notify('success','\u2713 Settings saved');
+}
+function confirmClear(){
+  if(confirm('Clear ALL data? This cannot be undone.')){items=[];itemIdCounter=1;openingBalance=0;babysteps={};closeSettings();renderAll();markUnsaved();notify('info','All data cleared');}
+}
+function exportData(){
+  var blob=new Blob([buildPayload()],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='personal_planner_backup.json';a.click();
+}
+
+function buildPayload(){
+  return JSON.stringify({items:items,itemIdCounter:itemIdCounter,openingBalance:openingBalance,userName:userName,babysteps:babysteps,currentView:currentView,appearance:document.body.getAttribute('data-theme')||'dark',savedAt:new Date().toISOString()});
+}
+
+function saveData(){
+  var payload=buildPayload();
+  try{localStorage.setItem((window.PP_STORAGE_KEY||'personal_planner_v1'),payload);}catch(e){}
+  var html=document.documentElement.outerHTML;
+  var TAG_OPEN='\x3cscript id="planner-data-seed"';
+  var TAG_CLOSE='</' + 'script>';
+  var s0=html.indexOf(TAG_OPEN);
+  var s1=html.indexOf(TAG_CLOSE,s0)+TAG_CLOSE.length;
+  if(s0===-1){markSaved();notify('success','Saved to browser');return;}
+  var newHtml=html.substring(0,s0)+'\x3cscript id="planner-data-seed" type="application/json">'+payload+'\x3c/script>'+html.substring(s1);
+  var blob=new Blob([newHtml],{type:'text/html'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='personal_planner.html';a.click();
+  URL.revokeObjectURL(a.href);
+  markSaved();notify('success','\u2713 Downloaded updated file');
+}
+
+function loadSavedData(){
+  var raw=null;
+  try{var seed=document.getElementById('planner-data-seed');raw=seed?seed.textContent.trim():null;if(!raw||raw==='null')raw=null;}catch(e){}
+  if(!raw)try{raw=localStorage.getItem(window.PP_STORAGE_KEY||'personal_planner_v1');}catch(e){}
+  if(!raw)return;
+  try{
+    var d=JSON.parse(raw);
+    if(Array.isArray(d.items))items=d.items;
+    if(d.itemIdCounter)itemIdCounter=d.itemIdCounter;
+    if(d.openingBalance!==undefined)openingBalance=d.openingBalance;
+    if(d.userName)userName=d.userName;
+    if(d.babysteps)babysteps=d.babysteps;
+    if(d.currentView)currentView=d.currentView;
+    if(d.appearance)document.body.setAttribute('data-theme',d.appearance);
+  }catch(e){console.warn('Load error',e);}
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+  loadSavedData();
+  switchView(currentView);
+  renderSidebar();
+  renderStatusBar();
+  markSaved();
+});
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){document.querySelectorAll('.modal-bg').forEach(function(el){el.classList.add('hidden');});closeDetail();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveData();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='n'){e.preventDefault();openAddItem();}
+});
+
+
+/* ══════════════════════════════════════════════════
+   LOAN ENGINE
+══════════════════════════════════════════════════ */
+var loans = [];
+var loanIdCounter = 1;
+var MONTH_LABELS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function openLoans() {
+  document.getElementById('loans-backdrop').classList.remove('hidden');
+  renderLoansModal();
+}
+function closeLoans() {
+  document.getElementById('loans-backdrop').classList.add('hidden');
+  applyLoansToItems();
+  renderAll();
+  markUnsaved();
+}
+
+/* ── Amortise one month ──────────────────────────── */
+function amortiseMonth(balance, annualRate, requestedPayment, additionalPayment) {
+  var monthlyRate = (annualRate || 0) / 100 / 12;
+  var interest    = Math.round(balance * monthlyRate * 100) / 100;
+  var principal   = Math.min(Math.max(0, requestedPayment - interest) + (additionalPayment || 0), balance);
+  var totalPaid   = interest + principal;
+  var newBalance  = Math.round((balance - principal) * 100) / 100;
+  return { interest: interest, principal: principal, totalPaid: totalPaid, newBalance: newBalance };
+}
+
+/* ── Parse first-payment date from loan ─────────── */
+function parseLoanDate(loan) {
+  var raw   = loan.paymentDate || loan.startDate || todayYmd();
+  var parts = raw.split('-');
+  return { yr: parseInt(parts[0]), mo: parseInt(parts[1]) - 1, day: parseInt(parts[2] || '1') };
+}
+
+/* ── Full amortisation schedule (≤600 months) ───── */
+function computeLoanSchedule(loan) {
+  var balance = loan.remainingBalance;
+  var rate    = loan.annualRate || 0;
+  var pd      = parseLoanDate(loan);
+  var yr = pd.yr, mo = pd.mo, pmtDay = pd.day;
+  var schedule = [], itr = 0;
+  while (balance > 0.005 && itr < 600) {
+    var moKey    = yr + '-' + String(mo + 1).padStart(2,'0');
+    var extra    = (loan.additionalPayments && loan.additionalPayments[moKey]) || 0;
+    var step     = amortiseMonth(balance, rate, loan.monthlyPayment, extra);
+    balance      = step.newBalance;
+    var lastDay  = new Date(yr, mo + 1, 0).getDate();
+    var day      = Math.min(pmtDay, lastDay);
+    schedule.push({
+      label: MONTH_LABELS[mo] + ' ' + yr,
+      moKey: moKey, interest: step.interest, principal: step.principal,
+      totalPaid: step.totalPaid, additional: extra, balance: balance, pmtDay: day
+    });
+    mo++; if (mo > 11) { mo = 0; yr++; }
+    itr++;
+  }
+  return schedule;
+}
+
+function computeBaselineSchedule(loan) {
+  return computeLoanSchedule(Object.assign({}, loan, { additionalPayments: {} }));
+}
+
+/* ── Inject loan repayments into items[] ─────────── */
+function applyLoansToItems() {
+  items = items.filter(function(it) { return it.source !== 'loan'; });
+  var today = new Date(); today.setHours(0,0,0,0);
+  loans.forEach(function(loan) {
+    if (!loan.remainingBalance || !loan.monthlyPayment) return;
+    computeLoanSchedule(loan).forEach(function(row) {
+      var parts   = row.moKey.split('-').map(Number);
+      var rowYr = parts[0], rowMo = parts[1];
+      var d       = new Date(rowYr, rowMo - 1, row.pmtDay || 1);
+      var isPast  = d <= today;
+      var base    = { type:'expense', date:ymd(d), status:isPast?'paid':'scheduled', recur:'none', source:'loan', loanId:loan.id, notes:loan.name };
+      if (row.principal > 0.005) {
+        items.push(Object.assign({}, base, {
+          id:'item_'+(itemIdCounter++), name:loan.name+' — Capital',
+          amount: Math.round(row.principal*100)/100,
+          category: loan.category || 'debt'
+        }));
+      }
+      if ((loan.annualRate||0) > 0 && row.interest > 0.005) {
+        items.push(Object.assign({}, base, {
+          id:'item_'+(itemIdCounter++), name:loan.name+' — Interest',
+          amount: Math.round(row.interest*100)/100,
+          category: 'debt'
+        }));
+      }
+    });
+  });
+}
+
+/* ── Add new loan ────────────────────────────────── */
+function addLoan() {
+  var name    = document.getElementById('ln-name').value.trim();
+  var bal     = parseFloat(document.getElementById('ln-balance').value)  || 0;
+  var monthly = parseFloat(document.getElementById('ln-monthly').value)  || 0;
+  var rate    = parseFloat(document.getElementById('ln-rate').value)     || 0;
+  var paydate = document.getElementById('ln-paydate').value || todayYmd();
+  var cat     = document.getElementById('ln-category').value;
+  var step    = parseInt(document.getElementById('ln-bs-step').value)    || 0;
+
+  if (!name)        { notify('error','Please enter a loan name'); return; }
+  if (bal <= 0)     { notify('error','Remaining balance must be greater than zero'); return; }
+  if (monthly <= 0) { notify('error','Monthly payment must be greater than zero'); return; }
+  if (rate > 0) {
+    var firstInt = Math.round(bal * (rate/100/12) * 100) / 100;
+    if (monthly <= firstInt) { notify('error','Monthly payment must exceed first month\'s interest of '+fmt(firstInt)); return; }
+  }
+  loans.push({
+    id: 'loan_'+(loanIdCounter++), name: name,
+    remainingBalance: bal, originalBalance: bal,
+    monthlyPayment: monthly, annualRate: rate,
+    additionalPayments: {}, paymentDate: paydate,
+    category: cat, babyStep: step
+  });
+  document.getElementById('ln-name').value    = '';
+  document.getElementById('ln-balance').value = '';
+  document.getElementById('ln-monthly').value = '';
+  document.getElementById('ln-rate').value    = '';
+  notify('success','\u2713 Loan "'+name+'" added');
+  renderLoansModal();
+}
+
+function deleteLoan(loanId) {
+  if (!confirm('Remove this loan? Its repayments will be removed from the calendar.')) return;
+  loans = loans.filter(function(l) { return l.id !== loanId; });
+  renderLoansModal();
+}
+
+function updateLoanField(loanId, field, value) {
+  var loan = loans.find(function(l) { return l.id === loanId; });
+  if (!loan) return;
+  if (['remainingBalance','monthlyPayment','annualRate'].indexOf(field) >= 0) {
+    loan[field] = parseFloat(value) || 0;
+  } else if (field === 'babyStep') {
+    loan[field] = parseInt(value) || 0;
+  } else {
+    loan[field] = value;
+  }
+}
+
+function updateAdditionalPayment(loanId, moKey, value) {
+  var loan = loans.find(function(l) { return l.id === loanId; });
+  if (!loan) return;
+  var num = parseFloat(value) || 0;
+  if (!loan.additionalPayments) loan.additionalPayments = {};
+  if (num > 0) loan.additionalPayments[moKey] = num;
+  else delete loan.additionalPayments[moKey];
+  var el = document.getElementById('loan-summary-'+loanId);
+  if (el) el.innerHTML = buildLoanSummaryHTML(loan);
+}
+
+/* ── Ordinal suffix helper ───────────────────────── */
+function ordinal(n) {
+  var s = ['th','st','nd','rd'];
+  var v = n % 100;
+  return n + (s[(v-20)%10] || s[v] || s[0]);
+}
+
+/* ── Build summary stats block ───────────────────── */
+function buildLoanSummaryHTML(loan) {
+  var sched    = computeLoanSchedule(loan);
+  var baseline = computeBaselineSchedule(loan);
+  var hasRate  = (loan.annualRate||0) > 0;
+  var hasExtra = Object.keys(loan.additionalPayments||{}).length > 0;
+
+  var totalInterest  = sched.reduce(function(s,r){return s+r.interest;},0);
+  var totalPrincipal = sched.reduce(function(s,r){return s+r.principal;},0);
+  var totalPaid      = sched.reduce(function(s,r){return s+r.totalPaid;},0);
+  var finalBal       = sched.length ? sched[sched.length-1].balance : loan.remainingBalance;
+  var months         = sched.length;
+  var cleared        = finalBal <= 0.005;
+  var baseTotalInt   = baseline.reduce(function(s,r){return s+r.interest;},0);
+  var baseMonths     = baseline.length;
+  var intSaved       = Math.max(0, baseTotalInt - totalInterest);
+  var moSaved        = Math.max(0, baseMonths - months);
+  var paidDown       = loan.remainingBalance - Math.max(0, finalBal);
+  var pct            = loan.remainingBalance > 0 ? Math.min(100,(paidDown/loan.remainingBalance)*100) : 0;
+  var pd             = parseLoanDate(loan);
+
+  // Amortisation SVG bars (capital blue, interest red, max 60 months)
+  var chartMo  = sched.slice(0,60);
+  var maxPmt   = chartMo.reduce(function(m,r){return Math.max(m,r.totalPaid);},1);
+  var bw       = chartMo.length > 0 ? (100/chartMo.length) : 1;
+  var bars = chartMo.map(function(r,i){
+    var capH = (r.principal/maxPmt*40).toFixed(2);
+    var intH = (r.interest/maxPmt*40).toFixed(2);
+    var x    = (i*bw).toFixed(3);
+    var bwp  = (bw*0.72).toFixed(3);
+    return '<rect x="'+x+'%" width="'+bwp+'%" y="'+(40-parseFloat(capH)-parseFloat(intH)).toFixed(2)+'" height="'+capH+'" fill="#3b82f6" opacity="0.75"/>'+
+           '<rect x="'+x+'%" width="'+bwp+'%" y="'+(40-parseFloat(intH)).toFixed(2)+'" height="'+intH+'" fill="#ef4444" opacity="0.65"/>';
+  }).join('');
+
+  var html = '<div class="ls-grid">';
+  html += '<div class="ls-item"><div class="ls-lbl">Monthly payment</div><div class="ls-val" style="color:var(--red2)">'+fmt(loan.monthlyPayment)+'</div></div>';
+  html += '<div class="ls-item"><div class="ls-lbl">Payment day</div><div class="ls-val">'+ordinal(pd.day)+' of month</div></div>';
+  if (hasRate) html += '<div class="ls-item"><div class="ls-lbl">Annual rate</div><div class="ls-val" style="color:var(--amber2)">'+loan.annualRate.toFixed(2)+'% APR</div></div>';
+  if (hasRate) html += '<div class="ls-item"><div class="ls-lbl">Total interest</div><div class="ls-val" style="color:var(--red2)">'+fmt(totalInterest)+'</div></div>';
+  if (hasRate) html += '<div class="ls-item"><div class="ls-lbl">Total cost</div><div class="ls-val">'+fmt(totalPaid)+'</div></div>';
+  html += '<div class="ls-item"><div class="ls-lbl">Months to clear</div><div class="ls-val">'+months+'</div></div>';
+  if (cleared) html += '<div class="ls-item"><div class="ls-lbl">Status</div><div class="ls-val" style="color:var(--green2)">\u2713 Cleared</div></div>';
+  else html += '<div class="ls-item"><div class="ls-lbl">Closing balance</div><div class="ls-val" style="color:var(--amber2)">'+fmt(finalBal)+'</div></div>';
+  html += '</div>';
+
+  if (hasRate && hasExtra) {
+    html += '<div style="margin:0 14px 10px;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.25);border-radius:8px;padding:12px 14px">';
+    html += '<div style="font-size:.58rem;font-weight:700;color:var(--green2);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">\u2714 Overpayment savings vs minimum payments</div>';
+    html += '<div style="display:flex;gap:20px;flex-wrap:wrap">';
+    html += '<div><div style="font-size:.52rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em">Interest saved</div><div style="font-size:1.1rem;font-weight:800;color:var(--green2)">'+fmt(intSaved)+'</div></div>';
+    html += '<div><div style="font-size:.52rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em">Months saved</div><div style="font-size:1.1rem;font-weight:800;color:var(--green2)">'+moSaved+'</div></div>';
+    html += '<div style="border-left:1px solid var(--border);padding-left:20px"><div style="font-size:.52rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em">Without overpayments</div><div style="font-size:.78rem;font-weight:600;color:var(--text-dim)">'+fmt(baseTotalInt)+' interest over '+baseMonths+' months</div></div>';
+    html += '</div></div>';
+  } else if (hasRate) {
+    html += '<div style="margin:0 14px 8px;padding:8px 12px;background:rgba(245,158,11,.05);border:1px solid rgba(245,158,11,.15);border-radius:6px;font-size:.6rem;color:var(--text-muted)">';
+    html += '\ud83d\udca1 Add overpayments in the schedule below to see interest savings.</div>';
+  }
+
+  if (hasRate) {
+    html += '<div style="padding:0 14px 8px">';
+    html += '<div style="display:flex;justify-content:space-between;font-size:.52rem;color:var(--text-muted);margin-bottom:4px">';
+    html += '<span style="display:flex;gap:12px"><span style="display:flex;align-items:center;gap:3px"><span style="width:8px;height:8px;background:#3b82f6;border-radius:1px;display:inline-block;opacity:.75"></span>Capital</span><span style="display:flex;align-items:center;gap:3px"><span style="width:8px;height:8px;background:#ef4444;border-radius:1px;display:inline-block;opacity:.65"></span>Interest</span></span>';
+    html += '<span>'+(chartMo.length < sched.length ? 'First '+chartMo.length+' of '+sched.length+' months' : sched.length+' months')+'</span>';
+    html += '</div>';
+    html += '<svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:100%;height:44px;display:block">'+bars+'</svg>';
+    html += '</div>';
+  }
+
+  html += '<div style="padding:0 14px 12px">';
+  html += '<div class="loan-prog-bar"><div class="loan-prog-fill" style="width:'+pct.toFixed(1)+'%"></div></div>';
+  html += '<div class="loan-prog-lbls"><span>'+fmt(paidDown)+' repaid</span><span>'+pct.toFixed(0)+'% cleared</span><span>'+fmt(Math.max(0,finalBal))+' left</span></div>';
+  html += '</div>';
+
+  return html;
+}
+
+/* ── Render the full loans modal ─────────────────── */
+function renderLoansModal() {
+  var body = document.getElementById('loans-body');
+  if (!body) return;
+
+  if (loans.length === 0) {
+    body.innerHTML = '<div style="font-size:.72rem;color:var(--text-muted);padding:32px;text-align:center;border:1px dashed var(--border);border-radius:10px">No loans added yet.<br><br><span style="color:var(--text-dim)">Add a mortgage, car loan, or any debt — capital and interest are tracked separately and flow into your calendar.</span></div>';
+    return;
+  }
+
+  var html = '';
+  loans.forEach(function(loan) {
+    var sched    = computeLoanSchedule(loan);
+    var hasRate  = (loan.annualRate||0) > 0;
+    var extraCt  = Object.keys(loan.additionalPayments||{}).length;
+
+    var schedRows = sched.map(function(row) {
+      var addAmt = (loan.additionalPayments && loan.additionalPayments[row.moKey]) || 0;
+      var hasAdd = addAmt > 0;
+      var r = '<div class="sched-row">';
+      r += '<div style="font-size:.6rem;color:var(--text-muted);width:70px;flex-shrink:0">'+row.label+'</div>';
+      r += '<div style="font-size:.6rem;color:var(--text-dim);width:72px;flex-shrink:0">'+fmt(loan.monthlyPayment)+'</div>';
+      if (hasRate) r += '<div style="font-size:.6rem;color:var(--red2);width:66px;flex-shrink:0;text-align:right">'+fmt(row.interest)+'</div>';
+      r += '<input type="number" step="0.01" min="0" placeholder="0.00" value="'+(hasAdd?addAmt.toFixed(2):'')+'"'+
+           ' style="width:88px;background:var(--bg);border:1px solid '+(hasAdd?'rgba(167,139,250,.45)':'var(--border)')+';border-radius:5px;color:'+(hasAdd?'var(--purple2)':'var(--text-dim)')+';font-size:.6rem;padding:3px 7px;outline:none;flex-shrink:0;font-family:var(--mono)"'+
+           ' oninput="updateAdditionalPayment(\''+loan.id+'\',\''+row.moKey+'\',this.value)">';
+      if (hasAdd) r += '<span style="font-size:.56rem;color:var(--purple2);background:rgba(167,139,250,.1);padding:1px 4px;border-radius:3px">+'+fmt(addAmt)+'</span>';
+      r += '<span style="font-size:.56rem;color:var(--text-muted);margin-left:auto">'+fmt(row.balance)+' bal</span>';
+      r += '</div>';
+      return r;
+    }).join('');
+
+    var bsStepOptions = '<option value="0">None</option>';
+    BABY_STEPS.forEach(function(bs) {
+      var sel = (loan.babyStep || 0) === bs.id ? ' selected' : '';
+      bsStepOptions += '<option value="'+bs.id+'"'+sel+'>Step '+bs.id+' — '+bs.short+'</option>';
+    });
+
+    var catOptions = ['housing','debt','transport','personal','other-inc'].map(function(c) {
+      var cat = catById(c);
+      return '<option value="'+c+'"'+(loan.category===c?' selected':'')+'>'+cat.name+'</option>';
+    }).join('');
+
+    html += '<div class="loan-card">';
+    html += '<div class="loan-card-hdr">';
+    html += '<div style="width:8px;height:8px;border-radius:50%;background:var(--purple2);flex-shrink:0"></div>';
+    html += '<div class="loan-card-name">'+loan.name+'</div>';
+    if (hasRate) html += '<div style="font-size:.62rem;color:var(--amber2);background:rgba(251,191,36,.1);padding:1px 7px;border-radius:4px;margin-left:4px">'+loan.annualRate.toFixed(2)+'% APR</div>';
+    if (loan.babyStep) html += '<div style="font-size:.58rem;color:var(--purple2);background:rgba(167,139,250,.1);padding:1px 7px;border-radius:4px;border:1px solid rgba(167,139,250,.25)">Step '+loan.babyStep+'</div>';
+    html += '<div class="loan-card-bal" style="margin-left:auto">'+fmt(loan.remainingBalance)+' outstanding</div>';
+    html += '<button class="tbtn" style="padding:3px 8px;font-size:.56rem;color:var(--red2);border-color:rgba(239,68,68,.2);margin-left:8px" onclick="deleteLoan(\''+loan.id+'\')">✕ Remove</button>';
+    html += '</div>';
+
+    // Fields
+    html += '<div class="loan-card-body">';
+    html += '<div class="loan-field"><div class="loan-field-lbl">Remaining Balance (£)</div><input type="number" step="0.01" class="rv" value="'+loan.remainingBalance.toFixed(2)+'" onchange="updateLoanField(\''+loan.id+'\',\'remainingBalance\',this.value);renderLoansModal()"></div>';
+    html += '<div class="loan-field"><div class="loan-field-lbl">Monthly Payment (£)</div><input type="number" step="0.01" class="rv" value="'+loan.monthlyPayment.toFixed(2)+'" onchange="updateLoanField(\''+loan.id+'\',\'monthlyPayment\',this.value);renderLoansModal()"></div>';
+    html += '<div class="loan-field"><div class="loan-field-lbl">Annual Rate (% APR)</div><input type="number" step="0.01" min="0" max="50" placeholder="0 = interest-free" value="'+((loan.annualRate||0)>0?loan.annualRate.toFixed(2):'')+'"'+(hasRate?' style="color:var(--amber2)"':'')+' onchange="updateLoanField(\''+loan.id+'\',\'annualRate\',this.value);renderLoansModal()"></div>';
+    html += '<div class="loan-field"><div class="loan-field-lbl">First Payment Date</div><input type="date" value="'+(loan.paymentDate||todayYmd())+'" onchange="updateLoanField(\''+loan.id+'\',\'paymentDate\',this.value);renderLoansModal()"></div>';
+    html += '<div class="loan-field"><div class="loan-field-lbl">Category</div><select onchange="updateLoanField(\''+loan.id+'\',\'category\',this.value)">'+catOptions+'</select></div>';
+    html += '<div class="loan-field"><div class="loan-field-lbl">Ties to Baby Step</div><select onchange="updateLoanField(\''+loan.id+'\',\'babyStep\',this.value);renderLoansModal()">'+bsStepOptions+'</select></div>';
+    html += '</div>';
+
+    // Summary
+    html += '<div id="loan-summary-'+loan.id+'">'+buildLoanSummaryHTML(loan)+'</div>';
+
+    // Overpayments schedule collapsible
+    html += '<details style="border-top:1px solid var(--border)">';
+    html += '<summary style="padding:9px 14px;font-size:.6rem;font-weight:700;color:var(--text-dim);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;user-select:none">';
+    html += '<span>\u25b6</span>Overpayments &amp; Amortisation Schedule';
+    if (extraCt > 0) html += '<span style="background:rgba(167,139,250,.15);border:1px solid rgba(167,139,250,.3);color:var(--purple2);padding:1px 6px;border-radius:4px;font-size:.56rem">'+extraCt+' month'+(extraCt>1?'s':'')+' overpaid</span>';
+    html += '<span style="color:var(--text-muted);font-weight:400;font-size:.56rem;margin-left:auto">'+sched.length+' months total</span>';
+    html += '</summary>';
+    html += '<div style="padding:0 14px 14px;border-top:1px solid var(--border)">';
+    html += '<div style="display:flex;padding:6px 0 8px;font-size:.54rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid rgba(255,255,255,.04)">';
+    html += '<div style="width:70px">Month</div><div style="width:72px">Regular</div>';
+    if (hasRate) html += '<div style="width:66px;text-align:right;color:var(--red2)">Interest</div>';
+    html += '<div style="width:88px;color:var(--purple2);padding-left:6px">Overpayment</div><div style="margin-left:auto">Balance</div></div>';
+    html += '<div style="max-height:240px;overflow-y:auto">'+schedRows+'</div>';
+    html += '</div></details>';
+    html += '</div>';
+  });
+
+  body.innerHTML = html;
+}
+
+/* ══════════════════════════════════════════════════
+   BABY STEPS — LOAN TIE-IN
+   Shows linked loans inside each baby step card
+══════════════════════════════════════════════════ */
+/* ── Build expense panel for a baby step ────────── */
+function getExpensesForStep(stepId) {
+  return items.filter(function(it) {
+    return it.type === 'expense' && !it.source && (it.babyStep || 0) === stepId;
+  });
+}
+
+function buildBSExpensePanelHTML(stepId) {
+  var linked = getExpensesForStep(stepId);
+  if (linked.length === 0) return '';
+
+  /* Group by name to de-duplicate recurring items, show total + count */
+  var groups = {};
+  linked.forEach(function(it) {
+    var key = it.name;
+    if (!groups[key]) groups[key] = { name: it.name, total: 0, count: 0, category: it.category, dates: [] };
+    groups[key].total += it.amount;
+    groups[key].count++;
+    groups[key].dates.push(it.date);
+  });
+
+  var grandTotal = linked.reduce(function(s, it) { return s + it.amount; }, 0);
+
+  var rows = Object.keys(groups).map(function(k) {
+    var g = groups[k];
+    var cat = catById(g.category);
+    var earliest = g.dates.sort()[0];
+    var recLabel = g.count > 1 ? ' &times;' + g.count : '';
+    return '<div class="bs-exp-row">' +
+      '<div class="bs-exp-dot" style="background:' + (cat.color || 'var(--red2)') + '"></div>' +
+      '<div class="bs-exp-name">' + g.name + '</div>' +
+      '<span style="font-size:.54rem;color:var(--text-muted);flex-shrink:0">' + recLabel + '</span>' +
+      '<div class="bs-exp-date">' + fmtDate(earliest) + '</div>' +
+      '<div class="bs-exp-amt">' + fmt(g.total) + '</div>' +
+    '</div>';
+  }).join('');
+
+  return '<div class="bs-exp-panel">' +
+    '<div class="bs-exp-panel-title">\u25a3 Linked Expenses &mdash; ' +
+      linked.length + ' transaction' + (linked.length !== 1 ? 's' : '') +
+      ' &mdash; ' + fmt(grandTotal) + ' total' +
+    '</div>' +
+    rows +
+    '<div style="font-size:.54rem;color:var(--text-muted);margin-top:6px">Link expenses to this step via the Baby Step dropdown when adding or editing a transaction.</div>' +
+  '</div>';
+}
+
+
+function getLoansForStep(stepId) {
+  return loans.filter(function(l) { return (l.babyStep || 0) === stepId; });
+}
+
+function buildBSLoanPanelHTML(stepId) {
+  var linked = getLoansForStep(stepId);
+  if (linked.length === 0) return '';
+
+  var totalBal = linked.reduce(function(s,l) { return s + l.remainingBalance; }, 0);
+  var totalMo  = linked.reduce(function(s,l) { return s + computeLoanSchedule(l).length; }, 0);
+
+  var rows = linked.map(function(loan) {
+    var sched    = computeLoanSchedule(loan);
+    var finalBal = sched.length ? sched[sched.length-1].balance : loan.remainingBalance;
+    var months   = sched.length;
+    var hasRate  = (loan.annualRate||0) > 0;
+    var totalInt = sched.reduce(function(s,r){return s+r.interest;},0);
+    var pct      = loan.remainingBalance > 0 ? Math.min(100,((loan.remainingBalance-Math.max(0,finalBal))/loan.remainingBalance)*100) : 0;
+
+    return '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 12px;margin-bottom:6px">' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
+        '<div class="bs-loan-dot"></div>' +
+        '<div class="bs-loan-name" style="font-size:.65rem;font-weight:700;color:var(--text)">'+loan.name+'</div>' +
+        '<div class="bs-loan-bal">'+fmt(loan.remainingBalance)+'</div>' +
+        '<div class="bs-loan-months" style="font-size:.58rem">'+months+' months left</div>' +
+        '<button class="tbtn" style="padding:2px 7px;font-size:.54rem;margin-left:auto" onclick="openLoans()">\u270e Edit</button>' +
+      '</div>' +
+      '<div style="display:flex;gap:16px;font-size:.58rem;color:var(--text-muted);margin-bottom:6px">' +
+        '<span>Monthly: <strong style="color:var(--text-dim)">'+fmt(loan.monthlyPayment)+'</strong></span>' +
+        (hasRate ? '<span>APR: <strong style="color:var(--amber2)">'+loan.annualRate.toFixed(2)+'%</strong></span>' : '') +
+        (hasRate ? '<span>Total interest: <strong style="color:var(--red2)">'+fmt(totalInt)+'</strong></span>' : '') +
+      '</div>' +
+      '<div class="loan-prog-bar"><div class="loan-prog-fill" style="width:'+pct.toFixed(1)+'%"></div></div>' +
+      '<div class="loan-prog-lbls"><span>'+pct.toFixed(0)+'% repaid</span><span>'+fmt(Math.max(0,finalBal))+' remaining</span></div>' +
+    '</div>';
+  }).join('');
+
+  return '<div class="bs-loan-panel">' +
+    '<div class="bs-loan-panel-title">\u25ce Linked Loans &mdash; '+linked.length+' loan'+(linked.length>1?'s':'')+' &mdash; '+fmt(totalBal)+' total outstanding</div>' +
+    rows +
+    '<div style="font-size:.56rem;color:var(--text-muted);margin-top:6px">Tip: link more loans to this step via the Loans manager. Overpayments are tracked on the amortisation schedule.</div>' +
+  '</div>';
+}
+
+
+/* Patch renderBabySteps to include loan tie-in panels */
+var _origRenderBabySteps = renderBabySteps;
+renderBabySteps = function(area) {
+  _origRenderBabySteps(area);
+  // After rendering, inject loan panels into each expanded card
+  BABY_STEPS.forEach(function(bs) {
+    var card = document.getElementById('bs-card-'+bs.id);
+    if (!card || !card.classList.contains('ex')) return;
+
+    /* Remove stale panels */
+    var stale = card.querySelectorAll('.bs-loan-panel, .bs-exp-panel');
+    stale.forEach(function(el) { el.remove(); });
+
+    var notesEl = card.querySelector('.bs-notes');
+    if (!notesEl) return;
+
+    /* Inject expense panel first (above notes) */
+    var expHTML = buildBSExpensePanelHTML(bs.id);
+    if (expHTML) notesEl.insertAdjacentHTML('beforebegin', expHTML);
+
+    /* Inject loan panel second (below expense panel, above notes) */
+    var loanHTML = buildBSLoanPanelHTML(bs.id);
+    if (loanHTML) notesEl.insertAdjacentHTML('beforebegin', loanHTML);
+  });
+};
+
+
+/* Patch save/load to persist loans */
+var _origBuildPayload = buildPayload;
+buildPayload = function() {
+  var p = JSON.parse(_origBuildPayload());
+  p.loans = loans;
+  p.loanIdCounter = loanIdCounter;
+  return JSON.stringify(p);
+};
+
+var _origLoadSaved = loadSavedData;
+loadSavedData = function() {
+  _origLoadSaved();
+  try {
+    var seed = document.getElementById('planner-data-seed');
+    var raw  = seed ? seed.textContent.trim() : null;
+    if (!raw || raw === 'null') raw = localStorage.getItem(window.PP_STORAGE_KEY||'personal_planner_v1');
+    if (raw) {
+      var d = JSON.parse(raw);
+      if (Array.isArray(d.loans)) loans = d.loans;
+      if (d.loanIdCounter) loanIdCounter = d.loanIdCounter;
+    }
+  } catch(e) {}
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+  setTimeout(function() {
+    if (loans.length > 0) { applyLoansToItems(); renderAll(); }
+  }, 60);
+});
+
+
+
+/* ══════════════════════════════════════════════════
+   EXCEL IMPORT ENGINE  (uses SheetJS via CDN)
+══════════════════════════════════════════════════ */
+
+var impRows = { income:[], expenses:[], loans:[] };  // parsed preview rows
+var impLoaded = false; // SheetJS loaded flag
+
+/* ── Load SheetJS on demand ──────────────────── */
+function ensureSheetJS(cb) {
+  if (window.XLSX) { cb(); return; }
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  s.onload = function() { cb(); };
+  s.onerror = function() { notify('error','Could not load SheetJS parser — check internet connection'); };
+  document.head.appendChild(s);
+}
+
+function openImport() {
+  document.getElementById('imp-backdrop').classList.remove('hidden');
+  resetImportUI();
+}
+function closeImport() {
+  document.getElementById('imp-backdrop').classList.add('hidden');
+}
+
+function resetImportUI() {
+  impRows = { income:[], expenses:[], loans:[] };
+  document.getElementById('imp-drop-zone').style.display = '';
+  document.getElementById('imp-preview').style.display   = 'none';
+  document.getElementById('imp-success-msg').style.display = 'none';
+  document.getElementById('imp-confirm-btn').style.display = 'none';
+  document.getElementById('imp-file-input').value = '';
+}
+
+/* ── File selected or dropped ─────────────────── */
+function handleImportFile(file) {
+  if (!file) return;
+  if (!file.name.match(/\.xlsx?$/i)) { notify('error','Please upload an .xlsx file'); return; }
+  ensureSheetJS(function() {
+    var reader = new FileReader();
+    reader.onerror = function() { notify('error','Could not read file'); };
+    reader.onload = function(e) {
+      try {
+        var data = new Uint8Array(e.target.result);
+        if (data.length === 0) { notify('error','File appears empty'); return; }
+        parseXLSX(data);
+      } catch(err) {
+        notify('error','Parse error: '+err.message);
+        console.error('Import error:', err);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+/* ── Parse the workbook ───────────────────────── */
+function parseXLSX(data) {
+  var wb = XLSX.read(data, { type:'array', cellDates:true });
+
+  impRows.income   = parseSheet(wb, 'Income',   'income');
+  impRows.expenses = parseSheet(wb, 'Expenses', 'expense');
+  impRows.loans    = parseLoanSheet(wb, 'Loans');
+
+  showImportPreview();
+}
+
+/* ── Parse a date value from a cell ──────────── */
+function parseCellDate(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  /* SheetJS raw:true returns a JS Date object for date cells */
+  if (raw instanceof Date) {
+    if (isNaN(raw.getTime())) return null;
+    return ymd(raw);
+  }
+  var s = String(raw).trim();
+  if (!s) return null;
+  /* YYYY-MM-DD */
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  /* DD/MM/YYYY */
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) {
+    var p = s.split('/');
+    return p[2] + '-' + p[1].padStart(2,'0') + '-' + p[0].padStart(2,'0');
+  }
+  /* D/M/YYYY or D-M-YYYY */
+  if (/^\d{1,2}[-\/]\d{1,2}[-\/]\d{4}$/.test(s)) {
+    var p2 = s.split(/[-\/]/);
+    return p2[2] + '-' + p2[1].padStart(2,'0') + '-' + p2[0].padStart(2,'0');
+  }
+  /* Excel serial number (integer or float > 1000) */
+  var n = Number(s);
+  if (!isNaN(n) && n > 1000 && n < 100000) {
+    /* Excel epoch is 1899-12-30 */
+    var d = new Date(Math.round((n - 25569) * 86400 * 1000));
+    if (!isNaN(d.getTime())) return ymd(d);
+  }
+  return null;
+}
+
+
+function parseRecurUntil(raw) {
+  if (raw === null || raw === undefined || raw === '') return '';
+  if (raw instanceof Date && !isNaN(raw.getTime())) {
+    return raw.getFullYear() + '-' + String(raw.getMonth() + 1).padStart(2, '0');
+  }
+  var s = String(raw).trim();
+  if (/^\d{4}-\d{2}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.substring(0, 7);
+  /* Handle MM/YYYY or YYYY/MM */
+  if (/^\d{2}\/\d{4}$/.test(s)) { var p=s.split('/'); return p[1]+'-'+p[0]; }
+  return '';
+}
+
+
+var VALID_RECUR   = ['none','weekly','monthly','monthly-last'];
+var VALID_STATUS  = ['scheduled','paid','unpaid','overdue'];
+function normaliseRecur(v) {
+  v = (v||'none').toString().toLowerCase().trim();
+  return VALID_RECUR.indexOf(v) >= 0 ? v : 'none';
+}
+function normaliseStatus(v) {
+  v = (v||'scheduled').toString().toLowerCase().trim();
+  return VALID_STATUS.indexOf(v) >= 0 ? v : 'scheduled';
+}
+
+/* ── Parse Income or Expenses sheet ─────────── */
+function parseSheet(wb, sheetName, type) {
+  var ws = wb.Sheets[sheetName];
+  if (!ws) return [];
+
+  /* Use raw:true so numbers stay numbers and dates stay as date objects */
+  var rows = XLSX.utils.sheet_to_json(ws, { header:1, defval:null, raw:true });
+
+  /* Find the header row — must contain both 'name' and 'amount' */
+  var hdrRow = -1;
+  for (var i = 0; i < Math.min(rows.length, 10); i++) {
+    var rowStr = rows[i].map(function(v){ return String(v||''); }).join('|').toLowerCase();
+    if (rowStr.indexOf('name') >= 0 && rowStr.indexOf('amount') >= 0) { hdrRow = i; break; }
+  }
+  if (hdrRow < 0) return [];
+
+  /* Map column names to fixed indices once */
+  var hdrs = rows[hdrRow].map(function(h){ return String(h||'').toLowerCase().trim(); });
+  function colIdx(keywords, fallback) {
+    for (var ki = 0; ki < keywords.length; ki++) {
+      for (var hi = 0; hi < hdrs.length; hi++) {
+        if (hdrs[hi].indexOf(keywords[ki]) >= 0) return hi;
+      }
+    }
+    return fallback;
+  }
+  var C = {
+    name:      colIdx(['name','desc'],          0),
+    amount:    colIdx(['amount'],               1),
+    date:      colIdx(['date'],                 2),
+    category:  colIdx(['cat'],                  3),
+    status:    colIdx(['status'],               4),
+    recur:     colIdx(['recur'],                5),  // will include 'recur until' — handled below
+    recurUntil:colIdx(['until'],                6),
+    notes:     colIdx(['note'],                 7),
+  };
+  /* recur col must NOT match 'until' */
+  C.recur = -1;
+  for (var hi2 = 0; hi2 < hdrs.length; hi2++) {
+    if (hdrs[hi2].indexOf('recur') >= 0 && hdrs[hi2].indexOf('until') < 0) { C.recur = hi2; break; }
+  }
+  if (C.recur < 0) C.recur = 5;
+
+  var validCats = type === 'income'
+    ? CATS.income.map(function(c){ return c.id; })
+    : CATS.expense.map(function(c){ return c.id; });
+
+  var out = [];
+
+  for (var r = hdrRow + 1; r < rows.length; r++) {
+    var raw = rows[r];
+    if (!raw) continue;
+
+    var nameVal = raw[C.name];
+    if (nameVal === null || nameVal === undefined || String(nameVal).trim() === '') continue;
+    if (String(nameVal).trim().charAt(0) === '\u2190') continue; /* hint row */
+
+    /* Amount */
+    var amtVal = raw[C.amount];
+    var amount = parseFloat(String(amtVal || 0).replace(/[£,\s]/g, '')) || 0;
+
+    /* Date — SheetJS with raw:true returns a JS Date for date cells */
+    var dateVal = raw[C.date];
+    var date = parseCellDate(dateVal);
+
+    /* Category */
+    var catVal = String(raw[C.category] || '').toLowerCase().trim();
+    if (catVal && validCats.indexOf(catVal) < 0) {
+      /* fuzzy match */
+      var matched = null;
+      for (var vi = 0; vi < validCats.length; vi++) {
+        if (validCats[vi].indexOf(catVal) >= 0 || catVal.indexOf(validCats[vi]) >= 0) { matched = validCats[vi]; break; }
+      }
+      catVal = matched || (type === 'income' ? 'other-inc' : 'personal');
+    }
+    if (!catVal) catVal = type === 'income' ? 'other-inc' : 'personal';
+
+    var status    = normaliseStatus(raw[C.status]);
+    var recur     = normaliseRecur(raw[C.recur]);
+    var recurUntil= parseRecurUntil(raw[C.recurUntil]);
+    var notes     = String(raw[C.notes] || '').trim();
+
+    var errs = [];
+    if (!String(nameVal).trim()) errs.push('Missing name');
+    if (amount <= 0)             errs.push('Invalid amount');
+    if (!date)                   errs.push('Invalid or missing date');
+
+    out.push({
+      include:    errs.length === 0,
+      errors:     errs,
+      type:       type,
+      name:       String(nameVal).trim(),
+      amount:     amount,
+      date:       date || todayYmd(),
+      category:   catVal,
+      status:     status,
+      recur:      recur,
+      recurUntil: recurUntil,
+      notes:      notes
+    });
+  }
+  return out;
+}
+
+
+/* ── Parse Loans sheet ───────────────────────── */
+function parseLoanSheet(wb, sheetName) {
+  var ws = wb.Sheets[sheetName];
+  if (!ws) return [];
+
+  var rows = XLSX.utils.sheet_to_json(ws, { header:1, defval:null, raw:true });
+
+  var hdrRow = -1;
+  for (var i = 0; i < Math.min(rows.length, 10); i++) {
+    var rs = rows[i].map(function(v){ return String(v||''); }).join('|').toLowerCase();
+    if (rs.indexOf('name') >= 0 && rs.indexOf('balance') >= 0) { hdrRow = i; break; }
+  }
+  if (hdrRow < 0) return [];
+
+  var hdrs = rows[hdrRow].map(function(h){ return String(h||'').toLowerCase().trim(); });
+  function colIdx(keywords, fallback) {
+    for (var ki = 0; ki < keywords.length; ki++) {
+      for (var hi = 0; hi < hdrs.length; hi++) {
+        if (hdrs[hi].indexOf(keywords[ki]) >= 0) return hi;
+      }
+    }
+    return fallback;
+  }
+  var C = {
+    name:    colIdx(['name'],          0),
+    bal:     colIdx(['balance','bal'], 1),
+    monthly: colIdx(['monthly','payment','repay'], 2),
+    rate:    colIdx(['rate','apr'],    3),
+    date:    colIdx(['date'],          4),
+    cat:     colIdx(['cat'],           5),
+    bs:      colIdx(['baby','step','bs'], 6),
+    notes:   colIdx(['note'],          7),
+  };
+
+  var out = [];
+
+  for (var r = hdrRow + 1; r < rows.length; r++) {
+    var raw = rows[r];
+    if (!raw) continue;
+    var nameVal = raw[C.name];
+    if (nameVal === null || nameVal === undefined || String(nameVal).trim() === '') continue;
+    if (String(nameVal).trim().charAt(0) === '\u2190') continue;
+
+    var bal     = parseFloat(String(raw[C.bal]     || 0).replace(/[£,\s]/g,'')) || 0;
+    var monthly = parseFloat(String(raw[C.monthly] || 0).replace(/[£,\s]/g,'')) || 0;
+    var rate    = parseFloat(String(raw[C.rate]    || 0).replace(/[%,\s]/g,'')) || 0;
+    var date    = parseCellDate(raw[C.date]);
+    var cat     = String(raw[C.cat]   || 'debt').toLowerCase().trim() || 'debt';
+    var bsRaw   = String(raw[C.bs]    || '').trim();
+    var bsStep  = parseInt(bsRaw) || 0;
+    var notes   = String(raw[C.notes] || '').trim();
+
+    var errs = [];
+    if (!String(nameVal).trim()) errs.push('Missing name');
+    if (bal <= 0)                errs.push('Invalid balance');
+    if (monthly <= 0)            errs.push('Invalid monthly payment');
+    if (rate > 0) {
+      var firstInt = Math.round(bal * (rate / 100 / 12) * 100) / 100;
+      if (monthly <= firstInt) errs.push('Monthly payment must exceed first interest (' + fmt(firstInt) + ')');
+    }
+    if (!date) { date = todayYmd(); errs.push('Invalid date — defaulted to today'); }
+
+    out.push({
+      include:          errs.length === 0,
+      errors:           errs,
+      name:             String(nameVal).trim(),
+      remainingBalance: bal,
+      originalBalance:  bal,
+      monthlyPayment:   monthly,
+      annualRate:       rate,
+      paymentDate:      date,
+      category:         cat,
+      babyStep:         bsStep,
+      additionalPayments: {},
+      notes:            notes
+    });
+  }
+  return out;
+}
+
+
+/* ── Build the preview UI ────────────────────── */
+function showImportPreview() {
+  var pv = document.getElementById('imp-preview');
+  var dz = document.getElementById('imp-drop-zone');
+  dz.style.display = 'none';
+  pv.style.display = '';
+  document.getElementById('imp-confirm-btn').style.display = '';
+
+  var totalOk = impRows.income.filter(function(r){return r.include;}).length +
+                impRows.expenses.filter(function(r){return r.include;}).length +
+                impRows.loans.filter(function(r){return r.include;}).length;
+  var totalErr= impRows.income.filter(function(r){return !r.include;}).length +
+                impRows.expenses.filter(function(r){return !r.include;}).length +
+                impRows.loans.filter(function(r){return !r.include;}).length;
+
+  var html = '';
+
+  // Summary cards
+  html += '<div class="imp-summary">';
+  html += '<div class="imp-sum-card"><div class="imp-sum-n" style="color:var(--green2)">'+impRows.income.length+'</div><div class="imp-sum-l">Income rows</div></div>';
+  html += '<div class="imp-sum-card"><div class="imp-sum-n" style="color:var(--red2)">'+impRows.expenses.length+'</div><div class="imp-sum-l">Expense rows</div></div>';
+  html += '<div class="imp-sum-card"><div class="imp-sum-n" style="color:var(--purple2)">'+impRows.loans.length+'</div><div class="imp-sum-l">Loans</div></div>';
+  html += '<div class="imp-sum-card"><div class="imp-sum-n" style="color:'+(totalErr>0?'var(--red2)':'var(--green2)')+'">'+totalOk+' / '+(totalOk+totalErr)+'</div><div class="imp-sum-l">Ready to import</div></div>';
+  html += '</div>';
+
+  if (totalErr>0) html += '<div class="imp-warn">&#9888;  '+totalErr+' row'+(totalErr>1?'s have':'has')+' errors and will be skipped. Review below — click the toggle button on any row to manually include/exclude it.</div>';
+
+  // Income table
+  if (impRows.income.length) {
+    html += buildPreviewTable('Income', impRows.income, 'inc', [
+      'Name','Amount','Date','Category','Status','Recurrence','Recur Until','Notes'
+    ], function(row) {
+      return [
+        row.name,
+        fmt(row.amount),
+        row.date ? fmtDate(row.date) : '—',
+        row.category,
+        row.status,
+        row.recur || 'none',
+        row.recurUntil || '—',
+        row.notes||''
+      ];
+    });
+  }
+
+  // Expenses table
+  if (impRows.expenses.length) {
+    html += buildPreviewTable('Expenses', impRows.expenses, 'exp', [
+      'Name','Amount','Date','Category','Status','Recurrence','Recur Until','Notes'
+    ], function(row) {
+      return [
+        row.name,
+        fmt(row.amount),
+        row.date ? fmtDate(row.date) : '—',
+        row.category,
+        row.status,
+        row.recur || 'none',
+        row.recurUntil || '—',
+        row.notes||''
+      ];
+    });
+  }
+
+  // Loans table
+  if (impRows.loans.length) {
+    html += buildPreviewTable('Loans', impRows.loans, 'ln', [
+      'Name','Balance','Monthly','APR %','First Payment','Category','Baby Step','Notes'
+    ], function(row) {
+      return [
+        row.name,
+        fmt(row.remainingBalance),
+        fmt(row.monthlyPayment),
+        row.annualRate>0?row.annualRate.toFixed(2)+'%':'—',
+        row.paymentDate ? fmtDate(row.paymentDate) : '—',
+        row.category,
+        row.babyStep>0?'Step '+row.babyStep:'—',
+        row.notes||''
+      ];
+    });
+  }
+
+  if (!impRows.income.length && !impRows.expenses.length && !impRows.loans.length) {
+    html += '<div style="text-align:center;padding:32px;color:var(--text-muted);font-size:.68rem">No data rows found. Check your file uses the template sheet names: Income, Expenses, Loans.</div>';
+  }
+
+  pv.innerHTML = html;
+}
+
+function buildPreviewTable(title, rows, cls, hdrs, cellsFn) {
+  var html = '<div class="imp-section">';
+  html += '<div class="imp-section-hdr '+cls+'">'+title+' &mdash; '+rows.length+' row'+(rows.length>1?'s':'')+'</div>';
+  html += '<table class="imp-table"><thead><tr><th style="width:26px"></th>';
+  hdrs.forEach(function(h){ html += '<th>'+h+'</th>'; });
+  html += '</tr></thead><tbody>';
+
+  rows.forEach(function(row, idx) {
+    var hasErr = row.errors && row.errors.length > 0;
+    var incl   = row.include;
+    var cls2   = hasErr ? (incl?'':'rej err') : (incl?'':'rej');
+    html += '<tr class="'+cls2+'" id="imp-tr-'+title+'-'+idx+'">';
+    html += '<td><button class="imp-row-toggle'+(hasErr&&!incl?' err':incl?' on':'')+'" title="'+(hasErr?'Errors: '+row.errors.join(', '):(incl?'Click to exclude':'Click to include'))+'" onclick="toggleImpRow(\''+title+'\','+idx+')">'+(hasErr&&!incl?'!':incl?'\u2713':'\u2715')+'</button></td>';
+    var cells = cellsFn(row);
+    cells.forEach(function(v){ html += '<td>'+escH(String(v||''))+'</td>'; });
+    if (hasErr) {
+      html += '</tr><tr class="err"><td></td><td colspan="'+hdrs.length+'" style="font-size:.52rem;color:var(--amber2);padding:2px 8px 5px">'+row.errors.map(function(e){return '\u26a0 '+e;}).join(' &nbsp;&bull;&nbsp; ')+'</td>';
+    }
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+  return html;
+}
+
+function escH(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function toggleImpRow(sheetKey, idx) {
+  var map = {Income:'income', Expenses:'expenses', Loans:'loans'};
+  var key = map[sheetKey] || sheetKey.toLowerCase();
+  var row = impRows[key][idx];
+  if (!row) return;
+  // Rows with errors can still be force-included by the user
+  row.include = !row.include;
+  showImportPreview(); // re-render
+}
+
+/* ── Confirm and import ───────────────────────── */
+function confirmImport() {
+  var addedItems = 0, addedLoans = 0;
+
+  // Import income + expenses
+  impRows.income.concat(impRows.expenses).forEach(function(row) {
+    if (!row.include) return;
+    var base = {
+      id:       'item_'+(itemIdCounter++),
+      name:     row.name,
+      type:     row.type,
+      amount:   row.amount,
+      date:     row.date,
+      category: row.category,
+      status:   row.status,
+      recur:    row.recur || 'none',
+      notes:    row.notes || ''
+    };
+    items.push(base);
+    addedItems++;
+
+    // Handle recurrence — generate future occurrences
+    if (row.recur && row.recur !== 'none' && row.recurUntil) {
+      var startD = parseYmd(row.date);
+      var ep     = row.recurUntil.split('-');
+      var eY     = parseInt(ep[0]), eM = parseInt(ep[1]);
+      var cur    = new Date(startD);
+      for (var limit = 0; limit < 600; limit++) {
+        if (row.recur === 'weekly')       cur.setDate(cur.getDate()+7);
+        else if (row.recur === 'monthly') cur.setMonth(cur.getMonth()+1);
+        else if (row.recur === 'monthly-last') cur = new Date(cur.getFullYear(),cur.getMonth()+2,0);
+        if (cur.getFullYear() > eY || (cur.getFullYear()===eY && cur.getMonth()+1 > eM)) break;
+        items.push(Object.assign({}, base, { id:'item_'+(itemIdCounter++), date:ymd(cur) }));
+        addedItems++;
+      }
+    }
+  });
+
+  // Import loans
+  impRows.loans.forEach(function(row) {
+    if (!row.include) return;
+    loans.push({
+      id:                'loan_'+(loanIdCounter++),
+      name:              row.name,
+      remainingBalance:  row.remainingBalance,
+      originalBalance:   row.remainingBalance,
+      monthlyPayment:    row.monthlyPayment,
+      annualRate:        row.annualRate,
+      additionalPayments:{},
+      paymentDate:       row.paymentDate,
+      category:          row.category,
+      babyStep:          row.babyStep,
+    });
+    addedLoans++;
+  });
+
+  if (addedLoans > 0) applyLoansToItems();
+  renderAll();
+  markUnsaved();
+
+  // Show success
+  document.getElementById('imp-preview').style.display = 'none';
+  document.getElementById('imp-confirm-btn').style.display = 'none';
+  var msg = '\u2713 Imported successfully<br>';
+  if (addedItems>0) msg += addedItems+' transaction'+(addedItems!==1?'s':'')+' added to calendar<br>';
+  if (addedLoans>0) msg += addedLoans+' loan'+(addedLoans!==1?'s':'')+' added to Loan Manager<br>';
+  msg += '<br><span style="font-size:.56rem;color:var(--text-muted)">Remember to click Save to keep your data.</span>';
+  var el = document.getElementById('imp-success-msg');
+  el.innerHTML = msg;
+  el.style.display = '';
+
+  notify('success','\u2713 Imported '+addedItems+' items + '+addedLoans+' loans');
+}
+
+
+/* ── Download the import template (base64 encoded xlsx baked in) ── */
+/* We provide a simpler CSV-based approach since baking 13KB xlsx into JS is cleaner as a redirect */
+function downloadImportTemplate() {
+  /* Inform user where to get the template */
+  notify('info','Template was downloaded with the planner — look for personal_planner_import_template.xlsx');
+}
+
+
+
+/* ══════════════════════════════════════════════════
+   EXCEL EXPORT ENGINE
+   Builds a full workbook in-browser using SheetJS.
+   Sheets: Summary | Income | Expenses | Loans | Amortisation | Baby Steps
+══════════════════════════════════════════════════ */
+
+function exportToExcel() {
+  ensureSheetJS(function() {
+    try {
+      var wb = XLSX.utils.book_new();
+      buildSummarySheet(wb);
+      buildIncomeSheet(wb);
+      buildExpensesSheet(wb);
+      buildLoansSheet(wb);
+      if (loans.length > 0) buildAmortisationSheet(wb);
+      buildBabyStepsSheet(wb);
+      var fname = 'PersonalPlanner_Export_' + todayYmd() + '.xlsx';
+      XLSX.writeFile(wb, fname);
+      notify('success', '\u2713 Exported to ' + fname);
+    } catch(err) {
+      notify('error', 'Export failed: ' + err.message);
+      console.error(err);
+    }
+  });
+}
+
+/* ── Style helpers ────────────────────────────── */
+function xCell(v, opts) {
+  /* opts: t (type: n/s/d), z (numFmt), bold, color, bg, align, italic */
+  opts = opts || {};
+  var cell = { v: v, t: opts.t || (typeof v === 'number' ? 'n' : 's') };
+  if (v instanceof Date) { cell.t = 'd'; cell.v = v; }
+  var style = {};
+  var font = {};
+  if (opts.bold)   font.bold   = true;
+  if (opts.italic) font.italic = true;
+  if (opts.color)  font.color  = { rgb: opts.color.replace('#','') };
+  if (opts.sz)     font.sz     = opts.sz;
+  font.name = 'Arial';
+  font.sz   = font.sz || 9;
+  style.font = font;
+  if (opts.bg) style.fill = { fgColor: { rgb: opts.bg.replace('#','') }, patternType: 'solid' };
+  style.alignment = { vertical: 'center', horizontal: opts.align || 'left', wrapText: !!opts.wrap };
+  if (opts.z) cell.z = opts.z;
+  if (opts.border) {
+    var bs = { style: 'thin', color: { rgb: '334155' } };
+    style.border = { top:bs, bottom:bs, left:bs, right:bs };
+  }
+  cell.s = style;
+  return cell;
+}
+
+function hdrCell(v, bg, color) {
+  return xCell(v, { bold:true, bg: bg||'1E3A5F', color: color||'FFFFFF', align:'center', border:true });
+}
+
+function setColWidths(ws, widths) {
+  ws['!cols'] = widths.map(function(w) { return { wch: w }; });
+}
+
+function parseYmdToDate(s) {
+  if (!s) return null;
+  var p = s.split('-');
+  return new Date(parseInt(p[0]), parseInt(p[1])-1, parseInt(p[2]));
+}
+
+/* ── Sheet 1: Summary ─────────────────────────── */
+function buildSummarySheet(wb) {
+  var ws = {};
+  var R = 0; // 0-indexed row counter
+
+  function addRow(cells, rowHt) {
+    cells.forEach(function(cell, c) {
+      if (cell === null || cell === undefined) return;
+      var addr = XLSX.utils.encode_cell({r:R, c:c});
+      ws[addr] = cell;
+    });
+    R++;
+  }
+
+  // Title
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('Personal Planner — Export', {bold:true, sz:14, bg:'1E3A5F', color:'FFFFFF'});
+  ws['!merges'] = ws['!merges'] || [];
+  ws['!merges'].push({s:{r:R,c:0},e:{r:R,c:5}});
+  R++;
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('Exported: ' + new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}), {italic:true, color:'8B949E', bg:'0D1117'});
+  ws['!merges'].push({s:{r:R,c:0},e:{r:R,c:5}});
+  R++;
+  if (userName) {
+    ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('Prepared for: ' + userName, {italic:true, color:'8B949E', bg:'0D1117'});
+    ws['!merges'].push({s:{r:R,c:0},e:{r:R,c:5}});
+    R++;
+  }
+  R++; // blank row
+
+  // ── 12-month P&L overview ──
+  var now = new Date(); now.setHours(0,0,0,0);
+  var months12 = [];
+  for (var i=11; i>=0; i--) {
+    var d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    months12.push({ yr:d.getFullYear(), mo:d.getMonth(),
+      label: d.toLocaleDateString('en-GB',{month:'short',year:'2-digit'}) });
+  }
+
+  // Section header
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('12-MONTH CASH FLOW SUMMARY', {bold:true, bg:'1C3252', color:'60A5FA', sz:10});
+  ws['!merges'].push({s:{r:R,c:0},e:{r:R,c:months12.length}});
+  R++;
+
+  // Month headers
+  addRow([hdrCell('', '334155', 'FFFFFF')].concat(months12.map(function(m){ return hdrCell(m.label,'334155','E6EDF3'); })).concat([hdrCell('TOTAL','1E3A5F','FFFFFF')]));
+
+  // Income row
+  var incData = months12.map(function(m) {
+    return items.filter(function(it) {
+      if (it.type!=='income'||!it.date||it.source==='loan') return false;
+      var d=parseYmd(it.date); return d.getFullYear()===m.yr&&d.getMonth()===m.mo;
+    }).reduce(function(s,it){return s+it.amount;},0);
+  });
+  var incTotal = incData.reduce(function(s,v){return s+v;},0);
+  addRow([xCell('Income',{bold:true,bg:'0D3320',color:'34D399',border:true})]
+    .concat(incData.map(function(v){return xCell(v,{t:'n',z:'£#,##0.00',color:'34D399',bg:'0A1F14',border:true,align:'right'});}))
+    .concat([xCell(incTotal,{t:'n',z:'£#,##0.00',bold:true,color:'34D399',bg:'0D3320',border:true,align:'right'})]));
+
+  // Expense row
+  var expData = months12.map(function(m) {
+    return items.filter(function(it) {
+      if (it.type!=='expense'||!it.date) return false;
+      var d=parseYmd(it.date); return d.getFullYear()===m.yr&&d.getMonth()===m.mo;
+    }).reduce(function(s,it){return s+it.amount;},0);
+  });
+  var expTotal = expData.reduce(function(s,v){return s+v;},0);
+  addRow([xCell('Expenses',{bold:true,bg:'3D1515',color:'F87171',border:true})]
+    .concat(expData.map(function(v){return xCell(v,{t:'n',z:'£#,##0.00',color:'F87171',bg:'200D0D',border:true,align:'right'});}))
+    .concat([xCell(expTotal,{t:'n',z:'£#,##0.00',bold:true,color:'F87171',bg:'3D1515',border:true,align:'right'})]));
+
+  // Net row
+  var netData = months12.map(function(_,i){return incData[i]-expData[i];});
+  var netTotal = incTotal - expTotal;
+  addRow([xCell('Net',{bold:true,bg:'1E3A5F',color:'FFFFFF',border:true})]
+    .concat(netData.map(function(v){return xCell(v,{t:'n',z:'£#,##0.00',bold:true,color:v>=0?'34D399':'F87171',bg:v>=0?'0A1F14':'200D0D',border:true,align:'right'});}))
+    .concat([xCell(netTotal,{t:'n',z:'£#,##0.00',bold:true,color:netTotal>=0?'34D399':'F87171',bg:netTotal>=0?'0D3320':'3D1515',border:true,align:'right'})]));
+
+  R++; // blank
+  R++; // blank
+
+  // ── Key metrics ──
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('KEY METRICS', {bold:true, bg:'1C3252', color:'60A5FA', sz:10});
+  ws['!merges'].push({s:{r:R,c:0},e:{r:R,c:5}});
+  R++;
+
+  var paidInc = items.filter(function(it){return it.type==='income'&&it.status==='paid'&&!it.source;}).reduce(function(s,it){return s+it.amount;},0);
+  var paidExp = items.filter(function(it){return it.type==='expense'&&it.status==='paid';}).reduce(function(s,it){return s+it.amount;},0);
+  var curBal  = openingBalance + paidInc - paidExp;
+  var totalLoanBal = loans.reduce(function(s,l){return s+l.remainingBalance;},0);
+  var totalLoanMo  = loans.reduce(function(s,l){return s+l.monthlyPayment;},0);
+  var bsDone = BABY_STEPS.filter(function(bs){return ((babysteps[bs.id]&&babysteps[bs.id].status)||'pending')==='done';}).length;
+
+  var metrics = [
+    ['Opening Balance',       openingBalance,           '£#,##0.00', 'E6EDF3'],
+    ['Current Balance (paid items)', curBal,            '£#,##0.00', curBal>=0?'34D399':'F87171'],
+    ['12-Month Total Income', incTotal,                 '£#,##0.00', '34D399'],
+    ['12-Month Total Expenses',expTotal,                '£#,##0.00', 'F87171'],
+    ['12-Month Net',          netTotal,                 '£#,##0.00', netTotal>=0?'34D399':'F87171'],
+    ['Total Loans Outstanding',totalLoanBal,            '£#,##0.00', 'A78BFA'],
+    ['Total Monthly Loan Payments',totalLoanMo,         '£#,##0.00', 'A78BFA'],
+    ['Number of Loans',       loans.length,             '0',         'E6EDF3'],
+    ['Baby Steps Complete',   bsDone+' / 7',            '@',         '22D3EE'],
+    ['Total Transactions',    items.filter(function(it){return !it.source;}).length, '0', 'E6EDF3'],
+  ];
+
+  addRow([hdrCell('Metric','334155','FFFFFF'), hdrCell('Value','334155','FFFFFF')]);
+  metrics.forEach(function(m) {
+    var isStr = isNaN(m[1]);
+    addRow([
+      xCell(m[0], {bg:'161B22', color:'8B949E', border:true}),
+      xCell(m[1], {t:isStr?'s':'n', z:isStr?undefined:m[2], bold:true, color:m[3], bg:'0D1117', border:true, align:'right'})
+    ]);
+  });
+
+  // ── Spending by category ──
+  R++; R++;
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('SPENDING BY CATEGORY (ALL TIME)', {bold:true, bg:'1C3252', color:'F87171', sz:10});
+  ws['!merges'].push({s:{r:R,c:0},e:{r:R,c:5}});
+  R++;
+  addRow([hdrCell('Category','3D1515','FFFFFF'), hdrCell('Total Spent','3D1515','FFFFFF'), hdrCell('Transactions','3D1515','FFFFFF'), hdrCell('Average','3D1515','FFFFFF')]);
+
+  var catTotals = {};
+  items.filter(function(it){return it.type==='expense'&&!it.source;}).forEach(function(it){
+    if (!catTotals[it.category]) catTotals[it.category]={total:0,count:0};
+    catTotals[it.category].total+=it.amount; catTotals[it.category].count++;
+  });
+  var catSorted = Object.keys(catTotals).sort(function(a,b){return catTotals[b].total-catTotals[a].total;});
+  catSorted.forEach(function(id) {
+    var cat = catById(id);
+    var t   = catTotals[id];
+    addRow([
+      xCell(cat.name,              {bg:'161B22', color:'E6EDF3', border:true}),
+      xCell(t.total,               {t:'n', z:'£#,##0.00', color:'F87171', bg:'0D1117', border:true, align:'right'}),
+      xCell(t.count,               {t:'n', z:'0', color:'8B949E', bg:'0D1117', border:true, align:'right'}),
+      xCell(t.count?t.total/t.count:0, {t:'n', z:'£#,##0.00', color:'8B949E', bg:'0D1117', border:true, align:'right'}),
+    ]);
+  });
+  if (!catSorted.length) addRow([xCell('No expense data', {color:'8B949E', bg:'0D1117', border:true})]);
+
+  ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:R,c:months12.length+1}});
+  setColWidths(ws, [28,10,10,10,10,10,10,10,10,10,10,10,10,12,16].slice(0,months12.length+2));
+  XLSX.utils.book_append_sheet(wb, ws, 'Summary');
+}
+
+/* ── Sheet 2: Income ─────────────────────────── */
+function buildIncomeSheet(wb) {
+  var ws = {};
+  var R = 0;
+
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('INCOME', {bold:true, sz:12, bg:'0D3320', color:'34D399'});
+  for (var c=1; c<8; c++) ws[XLSX.utils.encode_cell({r:R,c:c})] = xCell('',{bg:'0D3320'});
+  ws['!merges'] = [{s:{r:0,c:0},e:{r:0,c:7}}];
+  R++;
+
+  var hdrs = ['Name','Amount (£)','Date','Category','Status','Recurrence','Recur Until','Notes'];
+  hdrs.forEach(function(h,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = hdrCell(h,'1C3252','E6EDF3'); });
+  R++;
+
+  var incItems = items.filter(function(it){return it.type==='income'&&it.source!=='loan';})
+    .sort(function(a,b){return (a.date||'').localeCompare(b.date||'');});
+
+  incItems.forEach(function(it) {
+    var d = it.date ? parseYmdToDate(it.date) : null;
+    var catName = catById(it.category).name;
+    [
+      xCell(it.name, {bg:'0A1F14', color:'E6EDF3', border:true}),
+      xCell(it.amount, {t:'n', z:'£#,##0.00', color:'34D399', bg:'0A1F14', border:true, align:'right'}),
+      d ? xCell(d, {t:'d', z:'DD/MM/YYYY', color:'60A5FA', bg:'0A1F14', border:true, align:'center'})
+        : xCell(it.date||'', {color:'8B949E', bg:'0A1F14', border:true}),
+      xCell(catName, {bg:'0A1F14', color:'8B949E', border:true}),
+      xCell(it.status||'scheduled', {bg:'0A1F14', color: it.status==='paid'?'34D399':it.status==='overdue'?'F87171':'8B949E', border:true}),
+      xCell(it.recur||'none', {bg:'0A1F14', color:'8B949E', border:true}),
+      xCell('', {bg:'0A1F14', border:true}),  // recur-until not stored on expanded items
+      xCell(it.notes||'', {bg:'0A1F14', color:'8B949E', border:true}),
+    ].forEach(function(cell,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = cell; });
+    R++;
+  });
+
+  // Totals row
+  var total = incItems.reduce(function(s,it){return s+it.amount;},0);
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('TOTAL', {bold:true, bg:'0D3320', color:'34D399', border:true});
+  ws[XLSX.utils.encode_cell({r:R,c:1})] = xCell(total, {t:'n', z:'£#,##0.00', bold:true, color:'34D399', bg:'0D3320', border:true, align:'right'});
+  ws[XLSX.utils.encode_cell({r:R,c:2})] = xCell(incItems.length+' transactions', {bg:'0D3320', color:'8B949E', border:true});
+  for (var c2=3; c2<8; c2++) ws[XLSX.utils.encode_cell({r:R,c:c2})] = xCell('',{bg:'0D3320',border:true});
+
+  ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:R,c:7}});
+  setColWidths(ws, [35, 14, 14, 24, 12, 16, 16, 35]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Income');
+}
+
+/* ── Sheet 3: Expenses ───────────────────────── */
+function buildExpensesSheet(wb) {
+  var ws = {};
+  var R = 0;
+
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('EXPENSES', {bold:true, sz:12, bg:'3D1515', color:'F87171'});
+  for (var c=1; c<8; c++) ws[XLSX.utils.encode_cell({r:R,c:c})] = xCell('',{bg:'3D1515'});
+  ws['!merges'] = [{s:{r:0,c:0},e:{r:0,c:7}}];
+  R++;
+
+  var hdrs = ['Name','Amount (£)','Date','Category','Status','Recurrence','Source','Notes'];
+  hdrs.forEach(function(h,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = hdrCell(h,'3D1515','E6EDF3'); });
+  R++;
+
+  var expItems = items.filter(function(it){return it.type==='expense';})
+    .sort(function(a,b){return (a.date||'').localeCompare(b.date||'');});
+
+  expItems.forEach(function(it) {
+    var d = it.date ? parseYmdToDate(it.date) : null;
+    var catName = catById(it.category).name;
+    var isLoanItem = it.source === 'loan';
+    var rowBg = isLoanItem ? '1A0D2E' : '200D0D';
+    [
+      xCell(it.name, {bg:rowBg, color:isLoanItem?'A78BFA':'E6EDF3', border:true}),
+      xCell(it.amount, {t:'n', z:'£#,##0.00', color:'F87171', bg:rowBg, border:true, align:'right'}),
+      d ? xCell(d, {t:'d', z:'DD/MM/YYYY', color:'60A5FA', bg:rowBg, border:true, align:'center'})
+        : xCell(it.date||'', {color:'8B949E', bg:rowBg, border:true}),
+      xCell(catName, {bg:rowBg, color:'8B949E', border:true}),
+      xCell(it.status||'scheduled', {bg:rowBg, color: it.status==='paid'?'34D399':it.status==='overdue'?'F87171':'8B949E', border:true}),
+      xCell(it.recur||'none', {bg:rowBg, color:'8B949E', border:true}),
+      xCell(isLoanItem?'Loan repayment':'Manual', {bg:rowBg, color:isLoanItem?'A78BFA':'8B949E', border:true}),
+      xCell(it.notes||'', {bg:rowBg, color:'8B949E', border:true}),
+    ].forEach(function(cell,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = cell; });
+    R++;
+  });
+
+  // Totals
+  var totalAll  = expItems.reduce(function(s,it){return s+it.amount;},0);
+  var totalLoan = expItems.filter(function(it){return it.source==='loan';}).reduce(function(s,it){return s+it.amount;},0);
+  var totalManual = totalAll - totalLoan;
+
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('TOTAL (all)', {bold:true, bg:'3D1515', color:'F87171', border:true});
+  ws[XLSX.utils.encode_cell({r:R,c:1})] = xCell(totalAll, {t:'n', z:'£#,##0.00', bold:true, color:'F87171', bg:'3D1515', border:true, align:'right'});
+  ws[XLSX.utils.encode_cell({r:R,c:2})] = xCell('Manual: '+fmt(totalManual)+' | Loans: '+fmt(totalLoan), {bg:'3D1515', color:'8B949E', border:true});
+  for (var c2=3; c2<8; c2++) ws[XLSX.utils.encode_cell({r:R,c:c2})] = xCell('',{bg:'3D1515',border:true});
+
+  ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:R,c:7}});
+  setColWidths(ws, [38, 14, 14, 24, 12, 16, 18, 35]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Expenses');
+}
+
+/* ── Sheet 4: Loans ──────────────────────────── */
+function buildLoansSheet(wb) {
+  var ws = {};
+  var R = 0;
+  ws['!merges'] = [];
+
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('LOANS', {bold:true, sz:12, bg:'2D1B69', color:'A78BFA'});
+  for (var c=1; c<9; c++) ws[XLSX.utils.encode_cell({r:R,c:c})] = xCell('',{bg:'2D1B69'});
+  ws['!merges'].push({s:{r:0,c:0},e:{r:0,c:8}});
+  R++;
+
+  var hdrs = ['Name','Balance (£)','Monthly Payment','APR %','First Payment','Category','Baby Step','Months Left','Total Interest'];
+  hdrs.forEach(function(h,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = hdrCell(h,'2D1B69','E6EDF3'); });
+  R++;
+
+  var totBal=0, totMo=0, totInt=0;
+
+  loans.forEach(function(loan) {
+    var sched   = computeLoanSchedule(loan);
+    var totalInt= sched.reduce(function(s,r){return s+r.interest;},0);
+    var months  = sched.length;
+    var d       = loan.paymentDate ? parseYmdToDate(loan.paymentDate) : null;
+    var bsName  = loan.babyStep ? 'Step '+loan.babyStep : '—';
+    totBal+=loan.remainingBalance; totMo+=loan.monthlyPayment; totInt+=totalInt;
+    [
+      xCell(loan.name, {bg:'1A0D2E', color:'E6EDF3', border:true}),
+      xCell(loan.remainingBalance, {t:'n', z:'£#,##0.00', color:'F87171', bg:'1A0D2E', border:true, align:'right'}),
+      xCell(loan.monthlyPayment,   {t:'n', z:'£#,##0.00', color:'FBB724', bg:'1A0D2E', border:true, align:'right'}),
+      xCell(loan.annualRate||0,    {t:'n', z:'0.00"%"',   color:'FBBF24', bg:'1A0D2E', border:true, align:'right'}),
+      d ? xCell(d, {t:'d', z:'DD/MM/YYYY', color:'60A5FA', bg:'1A0D2E', border:true, align:'center'})
+        : xCell(loan.paymentDate||'', {color:'8B949E', bg:'1A0D2E', border:true}),
+      xCell(loan.category||'', {bg:'1A0D2E', color:'8B949E', border:true}),
+      xCell(bsName, {bg:'1A0D2E', color:'A78BFA', border:true}),
+      xCell(months, {t:'n', z:'0', color:'8B949E', bg:'1A0D2E', border:true, align:'right'}),
+      xCell(totalInt, {t:'n', z:'£#,##0.00', color:'F87171', bg:'1A0D2E', border:true, align:'right'}),
+    ].forEach(function(cell,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = cell; });
+    R++;
+  });
+
+  if (loans.length === 0) {
+    ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('No loans entered', {color:'8B949E', bg:'1A0D2E', border:true});
+    R++;
+  } else {
+    // Totals
+    ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('TOTAL / '+loans.length+' loans', {bold:true, bg:'2D1B69', color:'A78BFA', border:true});
+    ws[XLSX.utils.encode_cell({r:R,c:1})] = xCell(totBal, {t:'n', z:'£#,##0.00', bold:true, color:'F87171', bg:'2D1B69', border:true, align:'right'});
+    ws[XLSX.utils.encode_cell({r:R,c:2})] = xCell(totMo,  {t:'n', z:'£#,##0.00', bold:true, color:'FBBF24', bg:'2D1B69', border:true, align:'right'});
+    for (var c2=3; c2<8; c2++) ws[XLSX.utils.encode_cell({r:R,c:c2})] = xCell('',{bg:'2D1B69',border:true});
+    ws[XLSX.utils.encode_cell({r:R,c:8})] = xCell(totInt, {t:'n', z:'£#,##0.00', bold:true, color:'F87171', bg:'2D1B69', border:true, align:'right'});
+  }
+
+  ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:R,c:8}});
+  setColWidths(ws, [32, 16, 18, 10, 16, 16, 12, 12, 16]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Loans');
+}
+
+/* ── Sheet 5: Full Amortisation ──────────────── */
+function buildAmortisationSheet(wb) {
+  var ws = {};
+  var R = 0;
+  ws['!merges'] = [];
+
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('FULL AMORTISATION SCHEDULE', {bold:true, sz:12, bg:'2D1B69', color:'A78BFA'});
+  for (var c=1; c<8; c++) ws[XLSX.utils.encode_cell({r:R,c:c})] = xCell('',{bg:'2D1B69'});
+  ws['!merges'].push({s:{r:0,c:0},e:{r:0,c:7}});
+  R++;
+
+  loans.forEach(function(loan) {
+    var sched    = computeLoanSchedule(loan);
+    var baseline = computeBaselineSchedule(loan);
+    var totalInt = sched.reduce(function(s,r){return s+r.interest;},0);
+    var baseInt  = baseline.reduce(function(s,r){return s+r.interest;},0);
+    var intSaved = Math.max(0, baseInt - totalInt);
+    var moSaved  = Math.max(0, baseline.length - sched.length);
+
+    // Loan sub-header
+    ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell(loan.name, {bold:true, sz:10, bg:'1A0D2E', color:'A78BFA'});
+    ws[XLSX.utils.encode_cell({r:R,c:1})] = xCell('Balance: '+fmt(loan.remainingBalance), {bg:'1A0D2E', color:'F87171'});
+    ws[XLSX.utils.encode_cell({r:R,c:2})] = xCell('Monthly: '+fmt(loan.monthlyPayment), {bg:'1A0D2E', color:'FBBF24'});
+    ws[XLSX.utils.encode_cell({r:R,c:3})] = xCell(loan.annualRate>0?loan.annualRate.toFixed(2)+'% APR':'Interest-free', {bg:'1A0D2E', color:'FBBF24'});
+    ws[XLSX.utils.encode_cell({r:R,c:4})] = xCell(sched.length+' months to clear', {bg:'1A0D2E', color:'8B949E'});
+    ws[XLSX.utils.encode_cell({r:R,c:5})] = xCell('Total interest: '+fmt(totalInt), {bg:'1A0D2E', color:'F87171'});
+    if (intSaved > 0) {
+      ws[XLSX.utils.encode_cell({r:R,c:6})] = xCell('Interest saved by overpayments: '+fmt(intSaved)+' ('+moSaved+' months)', {bg:'1A0D2E', color:'34D399'});
+    } else {
+      ws[XLSX.utils.encode_cell({r:R,c:6})] = xCell('', {bg:'1A0D2E'});
+    }
+    ws['!merges'].push({s:{r:R,c:6},e:{r:R,c:7}});
+    R++;
+
+    // Column headers
+    var hdrs = ['Month','Payment Date','Regular (£)','Interest (£)','Capital (£)','Overpayment (£)','Balance (£)','Cumulative Interest (£)'];
+    hdrs.forEach(function(h,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = hdrCell(h,'2D1B69','E6EDF3'); });
+    R++;
+
+    var cumInt = 0;
+    sched.forEach(function(row) {
+      cumInt += row.interest;
+      var pmtDate = null;
+      try {
+        var p = row.moKey.split('-');
+        pmtDate = new Date(parseInt(p[0]), parseInt(p[1])-1, row.pmtDay||1);
+      } catch(e){}
+      var hasExtra = row.additional > 0;
+      var rowBg = hasExtra ? '1A1440' : '0D0D1A';
+      [
+        xCell(row.label, {bg:rowBg, color:'8B949E', border:true}),
+        pmtDate ? xCell(pmtDate, {t:'d', z:'DD/MM/YYYY', color:'60A5FA', bg:rowBg, border:true, align:'center'})
+                : xCell('', {bg:rowBg, border:true}),
+        xCell(loan.monthlyPayment, {t:'n', z:'£#,##0.00', color:'E6EDF3', bg:rowBg, border:true, align:'right'}),
+        xCell(row.interest,   {t:'n', z:'£#,##0.00', color:row.interest>0?'F87171':'8B949E', bg:rowBg, border:true, align:'right'}),
+        xCell(row.principal,  {t:'n', z:'£#,##0.00', color:'60A5FA', bg:rowBg, border:true, align:'right'}),
+        xCell(row.additional||0, {t:'n', z:'£#,##0.00', color:hasExtra?'A78BFA':'8B949E', bg:rowBg, border:true, align:'right'}),
+        xCell(row.balance,    {t:'n', z:'£#,##0.00', color:row.balance<1?'34D399':'E6EDF3', bg:rowBg, border:true, align:'right'}),
+        xCell(cumInt,         {t:'n', z:'£#,##0.00', color:'F87171', bg:rowBg, border:true, align:'right'}),
+      ].forEach(function(cell,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = cell; });
+      R++;
+    });
+
+    // Loan totals row
+    var totalPaid = sched.reduce(function(s,r){return s+r.totalPaid;},0);
+    var totalPrinc= sched.reduce(function(s,r){return s+r.principal;},0);
+    var totExtra  = sched.reduce(function(s,r){return s+(r.additional||0);},0);
+    [
+      xCell('TOTALS', {bold:true, bg:'2D1B69', color:'A78BFA', border:true}),
+      xCell('', {bg:'2D1B69', border:true}),
+      xCell(totalPaid,   {t:'n', z:'£#,##0.00', bold:true, color:'E6EDF3', bg:'2D1B69', border:true, align:'right'}),
+      xCell(totalInt,    {t:'n', z:'£#,##0.00', bold:true, color:'F87171', bg:'2D1B69', border:true, align:'right'}),
+      xCell(totalPrinc,  {t:'n', z:'£#,##0.00', bold:true, color:'60A5FA', bg:'2D1B69', border:true, align:'right'}),
+      xCell(totExtra,    {t:'n', z:'£#,##0.00', bold:true, color:'A78BFA', bg:'2D1B69', border:true, align:'right'}),
+      xCell(0,           {t:'n', z:'£#,##0.00', bold:true, color:'34D399', bg:'2D1B69', border:true, align:'right'}),
+      xCell(totalInt,    {t:'n', z:'£#,##0.00', bold:true, color:'F87171', bg:'2D1B69', border:true, align:'right'}),
+    ].forEach(function(cell,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = cell; });
+    R++;
+    R++; // gap between loans
+  });
+
+  ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:R,c:7}});
+  setColWidths(ws, [12, 14, 14, 14, 14, 16, 14, 20]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Amortisation');
+}
+
+/* ── Sheet 6: Baby Steps ─────────────────────── */
+function buildBabyStepsSheet(wb) {
+  var ws = {};
+  var R = 0;
+  ws['!merges'] = [];
+
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell("DAVE RAMSEY'S 7 BABY STEPS", {bold:true, sz:12, bg:'0C3A2E', color:'22D3EE'});
+  for (var c=1; c<7; c++) ws[XLSX.utils.encode_cell({r:R,c:c})] = xCell('',{bg:'0C3A2E'});
+  ws['!merges'].push({s:{r:0,c:0},e:{r:0,c:6}});
+  R++;
+
+  var bsDone = BABY_STEPS.filter(function(bs){return ((babysteps[bs.id]&&babysteps[bs.id].status)||'pending')==='done';}).length;
+  ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell(bsDone+' of 7 complete — '+Math.round(bsDone/7*100)+'%', {italic:true, color:'22D3EE', bg:'091F18'});
+  ws['!merges'].push({s:{r:R,c:0},e:{r:R,c:6}});
+  R++;
+  R++;
+
+  var hdrs = ['Step','Name','Status','Goal (£)','Current (£)','Progress %','Notes'];
+  hdrs.forEach(function(h,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = hdrCell(h,'0C3A2E','E6EDF3'); });
+  R++;
+
+  BABY_STEPS.forEach(function(bs) {
+    var data   = babysteps[bs.id] || {};
+    var status = data.status || 'pending';
+    var goal   = parseFloat(data.goal) || (bs.goalDefault||0);
+    var cur    = parseFloat(data.current) || 0;
+    var pct    = (bs.hasGoal && goal>0) ? Math.min(100, (bs.rev ? Math.max(0,goal-cur)/goal : cur/goal)*100) : null;
+    var statusColor = status==='done'?'34D399':status==='active'?'60A5FA':'8B949E';
+    var rowBg = status==='done'?'0A1F14':status==='active'?'0A1B30':'0D1117';
+
+    [
+      xCell(bs.id, {t:'n', bg:rowBg, color:statusColor, bold:true, border:true, align:'center'}),
+      xCell(bs.short, {bg:rowBg, color:'E6EDF3', border:true}),
+      xCell(status.charAt(0).toUpperCase()+status.slice(1), {bg:rowBg, color:statusColor, bold:true, border:true}),
+      bs.hasGoal ? xCell(goal, {t:'n', z:'£#,##0.00', bg:rowBg, color:'FBBF24', border:true, align:'right'})
+                 : xCell('N/A', {bg:rowBg, color:'8B949E', border:true}),
+      bs.hasGoal ? xCell(cur, {t:'n', z:'£#,##0.00', bg:rowBg, color:'60A5FA', border:true, align:'right'})
+                 : xCell('N/A', {bg:rowBg, color:'8B949E', border:true}),
+      pct !== null ? xCell(pct/100, {t:'n', z:'0.0%', bg:rowBg, color:pct>=100?'34D399':'FBBF24', bold:true, border:true, align:'right'})
+                   : xCell('—', {bg:rowBg, color:'8B949E', border:true}),
+      xCell(data.notes||'', {bg:rowBg, color:'8B949E', border:true, wrap:true}),
+    ].forEach(function(cell,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = cell; });
+    R++;
+  });
+
+  // Linked loans per baby step
+  R++;
+  if (loans.length > 0) {
+    ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('LINKED LOANS BY BABY STEP', {bold:true, bg:'2D1B69', color:'A78BFA'});
+    ws['!merges'].push({s:{r:R,c:0},e:{r:R,c:6}});
+    R++;
+
+    var loanHdrs = ['Step','Loan Name','Balance (£)','Monthly (£)','APR %','Months Left','Total Interest'];
+    loanHdrs.forEach(function(h,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = hdrCell(h,'2D1B69','E6EDF3'); });
+    R++;
+
+    loans.filter(function(l){return l.babyStep>0;}).forEach(function(loan) {
+      var sched   = computeLoanSchedule(loan);
+      var totInt  = sched.reduce(function(s,r){return s+r.interest;},0);
+      [
+        xCell(loan.babyStep>0?'Step '+loan.babyStep:'—', {bg:'1A0D2E', color:'A78BFA', bold:true, border:true}),
+        xCell(loan.name, {bg:'1A0D2E', color:'E6EDF3', border:true}),
+        xCell(loan.remainingBalance, {t:'n', z:'£#,##0.00', color:'F87171', bg:'1A0D2E', border:true, align:'right'}),
+        xCell(loan.monthlyPayment,   {t:'n', z:'£#,##0.00', color:'FBBF24', bg:'1A0D2E', border:true, align:'right'}),
+        xCell(loan.annualRate||0,    {t:'n', z:'0.00"%"',   color:'FBBF24', bg:'1A0D2E', border:true, align:'right'}),
+        xCell(sched.length,          {t:'n', z:'0',          color:'8B949E', bg:'1A0D2E', border:true, align:'right'}),
+        xCell(totInt,                {t:'n', z:'£#,##0.00', color:'F87171', bg:'1A0D2E', border:true, align:'right'}),
+      ].forEach(function(cell,c){ ws[XLSX.utils.encode_cell({r:R,c:c})] = cell; });
+      R++;
+    });
+
+    if (!loans.some(function(l){return l.babyStep>0;})) {
+      ws[XLSX.utils.encode_cell({r:R,c:0})] = xCell('No loans linked to Baby Steps yet', {color:'8B949E', bg:'1A0D2E', border:true});
+      ws['!merges'].push({s:{r:R,c:0},e:{r:R,c:6}});
+      R++;
+    }
+  }
+
+  ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:R,c:6}});
+  setColWidths(ws, [8, 36, 14, 14, 12, 12, 40]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Baby Steps');
+}
+
+// Portal context: update displayed user name
+document.addEventListener('DOMContentLoaded', function() {
+  var el = document.getElementById('pp-logo-text');
+  if (el && window.PP_USER_DISPLAY && window.PP_USER_DISPLAY !== 'default') {
+    el.textContent = window.PP_USER_DISPLAY + ' — Personal';
+  }
+});
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('SW registered:', reg.scope))
+      .catch(err => console.log('SW failed:', err));
+  });
+}
+</script>
+</body>
+</html>

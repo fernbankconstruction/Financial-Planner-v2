@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Group Portal">
+<meta name="theme-color" content="#0d1626">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Group Financial Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@300;400;500;600&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #080e1a;
+  --surface:   #0d1626;
+  --surface2:  #111d2e;
+  --surface3:  #172236;
+  --border:    rgba(255,255,255,0.06);
+  --border2:   rgba(255,255,255,0.1);
+  --text:      #e2eaf5;
+  --text-dim:  #7a8fa8;
+  --text-muted:#3d5068;
+  --accent:    #3b82f6;
+  --accent2:   #60a5fa;
+  --green:     #10b981;
+  --green2:    #34d399;
+  --red:       #ef4444;
+  --red2:      #f87171;
+  --amber:     #f59e0b;
+  --amber2:    #fbbf24;
+  --teal:      #0891b2;
+  --teal2:     #22d3ee;
+  --purple:    #8b5cf6;
+  --gold2:     #e8c96a;
+  --font:      'Manrope', sans-serif;
+  --mono:      'IBM Plex Mono', monospace;
+  --serif:     'DM Serif Display', serif;
+}
+
+html, body { height: 100%; overflow: hidden; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); }
+
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.4;
+}
+
+/* ── LOGIN ── */
+#login-screen {
+  position:fixed; inset:0; z-index:1000;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--bg); animation:fadeIn 0.4s ease;
+}
+#login-screen.hidden { display:none; }
+
+@keyframes fadeIn  { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeOut { from{opacity:1} to{opacity:0;transform:scale(1.02)} }
+@keyframes slideUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+@keyframes shake   { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+
+.login-bg-grid {
+  position:absolute; inset:0;
+  background-image: linear-gradient(rgba(59,130,246,0.03) 1px,transparent 1px), linear-gradient(90deg,rgba(59,130,246,0.03) 1px,transparent 1px);
+  background-size:40px 40px;
+  mask-image:radial-gradient(ellipse at center,black 30%,transparent 80%);
+}
+.login-glow {
+  position:absolute; width:600px; height:400px;
+  background:radial-gradient(ellipse,rgba(59,130,246,0.06) 0%,transparent 70%);
+  top:50%; left:50%; transform:translate(-50%,-60%); pointer-events:none;
+}
+.login-card {
+  position:relative; z-index:1;
+  background:var(--surface); border:1px solid var(--border2);
+  border-radius:20px; padding:52px 48px; width:420px;
+  box-shadow:0 32px 80px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.04) inset;
+  animation:slideUp 0.5s cubic-bezier(0.16,1,0.3,1);
+}
+.login-wordmark { text-align:center; margin-bottom:36px; }
+.login-crest {
+  width:56px; height:56px; margin:0 auto 16px;
+  background:linear-gradient(135deg,#1d4ed8 0%,#3b82f6 60%,#60a5fa 100%);
+  border-radius:14px; display:flex; align-items:center; justify-content:center;
+  font-family:var(--serif); font-size:1.6rem; color:#fff;
+  box-shadow:0 8px 24px rgba(59,130,246,0.35);
+}
+.login-title { font-family:var(--serif); font-size:1.6rem; color:var(--text); margin-bottom:4px; }
+.login-subtitle { font-family:var(--mono); font-size:0.62rem; color:var(--text-muted); letter-spacing:0.18em; text-transform:uppercase; }
+.login-field { margin-bottom:16px; }
+.login-field label { display:block; font-family:var(--mono); font-size:0.6rem; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-dim); margin-bottom:7px; }
+.login-field input {
+  width:100%; background:var(--bg); border:1px solid var(--border2);
+  border-radius:10px; color:var(--text); font-family:var(--mono); font-size:0.85rem;
+  padding:12px 14px; outline:none; transition:border-color 0.2s,box-shadow 0.2s;
+}
+.login-field input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(59,130,246,0.12); }
+.login-field input.error { border-color:var(--red); animation:shake 0.35s ease; }
+.login-error {
+  background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2);
+  border-radius:8px; padding:10px 14px; font-family:var(--mono);
+  font-size:0.65rem; color:var(--red2); margin-bottom:16px; display:none;
+}
+.login-error.show { display:block; }
+.login-btn {
+  width:100%; background:linear-gradient(135deg,#1d4ed8 0%,#3b82f6 100%);
+  border:none; border-radius:10px; color:#fff; font-family:var(--font);
+  font-size:0.85rem; font-weight:700; padding:13px; cursor:pointer;
+  transition:opacity 0.15s,transform 0.1s; margin-top:4px;
+  box-shadow:0 4px 16px rgba(59,130,246,0.3);
+}
+.login-btn:hover { opacity:0.9; }
+.login-btn:active { transform:scale(0.99); }
+.login-hint { margin-top:16px; text-align:center; font-family:var(--mono); font-size:0.58rem; color:var(--text-muted); }
+.login-reset { margin-top:10px; text-align:center; }
+.login-reset button {
+  background:none; border:none; font-family:var(--mono); font-size:0.56rem;
+  color:var(--text-muted); cursor:pointer; text-decoration:underline; letter-spacing:0.06em;
+}
+.login-reset button:hover { color:var(--text-dim); }
+
+/* ── PORTAL SHELL ── */
+#portal { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+#portal.hidden { display:none; }
+
+.portal-topbar {
+  height:54px; background:var(--surface); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; padding:0 20px; gap:10px;
+  flex-shrink:0; z-index:50; overflow:hidden;
+}
+.portal-logo {
+  display:flex; align-items:center; gap:10px;
+  font-family:var(--mono); font-size:0.65rem; font-weight:600;
+  letter-spacing:0.14em; text-transform:uppercase; color:var(--gold2);
+  white-space:nowrap; flex-shrink:0;
+}
+.portal-logo-mark {
+  width:30px; height:30px; background:linear-gradient(135deg,#1d4ed8,#3b82f6);
+  border-radius:7px; display:flex; align-items:center; justify-content:center;
+  font-family:var(--serif); font-size:0.9rem; color:#fff; flex-shrink:0;
+  box-shadow:0 2px 8px rgba(59,130,246,0.3);
+}
+.portal-divider { width:1px; height:26px; background:var(--border); flex-shrink:0; }
+.portal-spacer  { flex:1; min-width:8px; }
+
+.company-tabs {
+  display:flex; gap:3px; background:var(--bg);
+  border-radius:8px; border:1px solid var(--border);
+  padding:3px; overflow-x:auto; max-width:560px;
+}
+.company-tab {
+  display:flex; align-items:center; gap:7px; padding:5px 12px;
+  border-radius:5px; cursor:pointer; font-size:0.68rem; font-weight:600;
+  color:var(--text-dim); white-space:nowrap; transition:background 0.15s,color 0.15s;
+  border:none; background:none; font-family:var(--font);
+}
+.company-tab:hover { background:var(--surface3); color:var(--text); }
+.company-tab.active { background:var(--surface2); color:var(--accent2); }
+.company-tab .tab-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.company-tab .tab-remove { display:none; color:var(--text-muted); font-size:0.6rem; padding:0 2px; margin-left:2px; }
+.company-tab:hover .tab-remove { display:block; }
+.company-tab .tab-remove:hover { color:var(--red2); }
+
+.portal-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
+.pbtn {
+  background:var(--surface3); border:1px solid var(--border2);
+  border-radius:7px; color:var(--text-dim); cursor:pointer;
+  font-family:var(--mono); font-size:0.62rem; font-weight:500;
+  padding:5px 12px; transition:all 0.15s; white-space:nowrap; flex-shrink:0;
+}
+.pbtn:hover { background:var(--surface2); color:var(--text); border-color:var(--accent); }
+.pbtn.active { background:rgba(59,130,246,0.12); border-color:rgba(59,130,246,0.3); color:var(--accent2); }
+.pbtn.personal { border-color:rgba(34,211,238,0.3); color:var(--teal2); }
+.pbtn.personal:hover { background:rgba(34,211,238,0.1); border-color:rgba(34,211,238,0.5); color:var(--teal2); }
+.pbtn.personal.active { background:rgba(34,211,238,0.12); border-color:rgba(34,211,238,0.5); }
+
+.user-pill {
+  display:flex; align-items:center; gap:8px; background:var(--surface3);
+  border:1px solid var(--border); border-radius:20px; padding:5px 12px 5px 7px;
+  font-size:0.65rem; color:var(--text-dim); cursor:pointer; transition:all 0.15s;
+}
+.user-pill:hover { border-color:var(--border2); color:var(--text); }
+.user-avatar {
+  width:22px; height:22px; border-radius:50%;
+  background:linear-gradient(135deg,#1d4ed8,#8b5cf6);
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.6rem; font-weight:700; color:#fff;
+}
+
+.portal-body { flex:1; overflow:hidden; display:flex; flex-direction:column; }
+
+/* ── EXEC DASHBOARD ── */
+#exec-dashboard { flex:1; overflow-y:auto; padding:28px 32px; display:flex; flex-direction:column; gap:28px; }
+#exec-dashboard.hidden { display:none; }
+
+.exec-header { display:flex; align-items:flex-end; justify-content:space-between; }
+.exec-title { font-family:var(--serif); font-size:1.9rem; color:var(--text); letter-spacing:-0.02em; }
+.exec-subtitle { font-family:var(--mono); font-size:0.6rem; color:var(--text-muted); letter-spacing:0.14em; text-transform:uppercase; margin-top:4px; }
+.exec-timestamp { font-family:var(--mono); font-size:0.6rem; color:var(--text-muted); }
+
+.group-kpi-bar { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; }
+.gkpi {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:12px; padding:18px 20px; position:relative; overflow:hidden;
+}
+.gkpi::after { content:''; position:absolute; bottom:0; left:0; right:0; height:2px; }
+.gkpi.income::after  { background:var(--green); }
+.gkpi.expense::after { background:var(--red); }
+.gkpi.net-pos::after { background:var(--accent); }
+.gkpi.net-neg::after { background:var(--red); }
+.gkpi.balance::after { background:var(--amber); }
+.gkpi.loans::after   { background:var(--purple); }
+.gkpi-label { font-family:var(--mono); font-size:0.57rem; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-muted); margin-bottom:8px; }
+.gkpi-val   { font-family:var(--mono); font-size:1.35rem; font-weight:700; }
+.gkpi-sub   { font-size:0.62rem; color:var(--text-muted); margin-top:4px; }
+
+.section-divider {
+  display:flex; align-items:center; gap:12px;
+  font-family:var(--mono); font-size:0.6rem; font-weight:700;
+  letter-spacing:0.14em; text-transform:uppercase; color:var(--text-muted);
+}
+.section-divider::before, .section-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+
+.company-health-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:16px; }
+
+.health-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:14px; overflow:hidden; transition:border-color 0.2s,transform 0.15s;
+}
+.health-card:hover { border-color:var(--border2); transform:translateY(-2px); }
+.hcard-header {
+  padding:18px 20px 14px; display:flex; align-items:center; gap:12px;
+  border-bottom:1px solid var(--border); background:var(--surface2);
+}
+.hcard-logo { width:38px; height:38px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-family:var(--serif); font-size:1.1rem; color:#fff; flex-shrink:0; }
+.hcard-name { font-weight:700; font-size:0.85rem; color:var(--text); }
+.hcard-type { font-family:var(--mono); font-size:0.57rem; color:var(--text-muted); letter-spacing:0.1em; text-transform:uppercase; margin-top:2px; }
+.hcard-status { margin-left:auto; display:flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.58rem; font-weight:600; }
+.status-dot { width:7px; height:7px; border-radius:50%; }
+.hcard-body { padding:18px 20px; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.hcard-metric { display:flex; flex-direction:column; gap:3px; }
+.hcard-metric-label { font-family:var(--mono); font-size:0.55rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--text-muted); }
+.hcard-metric-val   { font-family:var(--mono); font-size:0.92rem; font-weight:700; }
+.hcard-footer { padding:12px 20px; border-top:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+.hcard-health-bar { flex:1; height:4px; background:var(--surface3); border-radius:2px; overflow:hidden; }
+.hcard-health-fill { height:100%; border-radius:2px; transition:width 0.4s; }
+.hcard-health-label { font-family:var(--mono); font-size:0.58rem; color:var(--text-dim); white-space:nowrap; }
+.hcard-open-btn {
+  padding:5px 12px; border-radius:6px; background:var(--surface3);
+  border:1px solid var(--border2); color:var(--accent2); font-family:var(--mono);
+  font-size:0.6rem; font-weight:600; cursor:pointer; transition:all 0.15s;
+}
+.hcard-open-btn:hover { background:rgba(59,130,246,0.12); border-color:rgba(59,130,246,0.3); }
+.hcard-empty { padding:32px 20px; text-align:center; font-family:var(--mono); font-size:0.65rem; color:var(--text-muted); }
+
+/* ── APP IFRAME ── */
+#app-container { flex:1; overflow:hidden; }
+#app-container.hidden { display:none; }
+#app-frame { width:100%; height:100%; border:none; display:block; background:#080e1a; }
+
+/* ── MODALS ── */
+.modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:500; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.2s ease; }
+.modal-backdrop.hidden { display:none; }
+.modal { background:var(--surface); border:1px solid var(--border2); border-radius:16px; padding:32px; width:440px; max-width:95vw; box-shadow:0 24px 64px rgba(0,0,0,0.5); max-height:90vh; overflow-y:auto; }
+.modal-title    { font-family:var(--serif); font-size:1.2rem; color:var(--text); margin-bottom:8px; }
+.modal-subtitle { font-family:var(--mono); font-size:0.6rem; color:var(--text-muted); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:24px; }
+.modal-field    { margin-bottom:14px; }
+.modal-field label { display:block; font-family:var(--mono); font-size:0.6rem; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-dim); margin-bottom:6px; }
+.modal-field input { width:100%; background:var(--bg); border:1px solid var(--border2); border-radius:8px; color:var(--text); font-family:var(--mono); font-size:0.78rem; padding:10px 12px; outline:none; transition:border-color 0.15s; }
+.modal-field input:focus { border-color:var(--accent); }
+.modal-color-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+.color-swatch { width:26px; height:26px; border-radius:6px; cursor:pointer; border:2px solid transparent; transition:transform 0.1s; }
+.color-swatch.selected { border-color:var(--text); transform:scale(1.1); }
+.modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:24px; }
+.mbtn { padding:9px 20px; border-radius:8px; cursor:pointer; font-family:var(--font); font-size:0.75rem; font-weight:600; border:1px solid var(--border2); background:var(--surface3); color:var(--text-dim); transition:all 0.15s; }
+.mbtn:hover { color:var(--text); }
+.mbtn.primary { background:linear-gradient(135deg,#1d4ed8,#3b82f6); border:none; color:#fff; box-shadow:0 4px 12px rgba(59,130,246,0.25); }
+.mbtn.primary:hover { opacity:0.9; }
+.mbtn.danger { color:var(--red2); border-color:rgba(239,68,68,0.25); }
+.mbtn.danger:hover { background:rgba(239,68,68,0.1); }
+
+.user-list { display:flex; flex-direction:column; gap:8px; margin:16px 0; }
+.user-row { display:flex; align-items:center; gap:12px; padding:10px 14px; background:var(--surface2); border-radius:8px; border:1px solid var(--border); }
+.user-row-name { flex:1; font-size:0.75rem; font-weight:600; }
+.user-row-role { font-family:var(--mono); font-size:0.58rem; color:var(--text-muted); letter-spacing:0.08em; text-transform:uppercase; }
+
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.08); border-radius:3px; }
+
+@media (max-width:900px) {
+  .group-kpi-bar { grid-template-columns:repeat(3,1fr); }
+  .company-health-grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-bg-grid"></div>
+  <div class="login-glow"></div>
+  <div class="login-card">
+    <div class="login-wordmark">
+      <div class="login-crest">G</div>
+      <div class="login-title">Group Portal</div>
+      <div class="login-subtitle">Financial Management Platform</div>
+    </div>
+    <div id="login-error" class="login-error">Invalid username or passcode. Please try again.</div>
+    <div class="login-field">
+      <label>Username</label>
+      <input type="text" id="login-user" autocomplete="username" placeholder="Enter username" />
+    </div>
+    <div class="login-field">
+      <label>Passcode</label>
+      <input type="password" id="login-pass" autocomplete="current-password" placeholder="Enter passcode" />
+    </div>
+    <button class="login-btn" onclick="attemptLogin()">Sign In →</button>
+    <div class="login-hint">Default: <strong>admin</strong> / <strong>1234</strong></div>
+    <div class="login-reset">
+      <button onclick="resetPortalState()">Having trouble signing in? Reset saved data</button>
+    </div>
+  </div>
+</div>
+
+<!-- PORTAL -->
+<div id="portal" class="hidden">
+  <div class="portal-topbar">
+    <div class="portal-logo">
+      <div class="portal-logo-mark">G</div>
+      Group Portal
+    </div>
+    <div class="portal-divider"></div>
+    <div class="company-tabs" id="company-tabs"></div>
+    <button class="pbtn" onclick="openAddCompanyModal()" style="flex-shrink:0">+ Company</button>
+    <div class="portal-divider"></div>
+    <button class="pbtn personal" id="personal-tab-btn" onclick="openPersonalPlanner()">★ Personal</button>
+    <div class="portal-spacer"></div>
+    <div class="portal-actions">
+      <button class="pbtn" id="exec-dash-btn" onclick="showExecDashboard()">⊞ Overview</button>
+      <button class="pbtn" onclick="openManageUsersModal()">👤 Users</button>
+      <div class="user-pill" onclick="logout()">
+        <div class="user-avatar" id="user-avatar-initial">A</div>
+        <span id="current-user-display">admin</span>
+        <span style="color:var(--text-muted);font-size:0.58rem;margin-left:4px">Sign out</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="portal-body">
+    <div id="exec-dashboard">
+      <div class="exec-header">
+        <div>
+          <div class="exec-title">Group Overview</div>
+          <div class="exec-subtitle">Consolidated Financial Intelligence</div>
+        </div>
+        <div class="exec-timestamp" id="exec-timestamp"></div>
+      </div>
+      <div class="group-kpi-bar" id="group-kpi-bar"></div>
+      <div>
+        <div class="section-divider">Business Entities</div>
+        <div class="company-health-grid" id="company-health-grid" style="margin-top:16px"></div>
+      </div>
+      <div>
+        <div class="section-divider">Personal Finance</div>
+        <div class="company-health-grid" id="personal-health-grid" style="margin-top:16px"></div>
+      </div>
+    </div>
+    <div id="app-container" class="hidden">
+      <iframe id="app-frame" src="" title="Planner"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- ADD COMPANY MODAL -->
+<div id="add-company-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-title">Add Company</div>
+    <div class="modal-subtitle">Register a new entity in the portal</div>
+    <div class="modal-field">
+      <label>Company Name</label>
+      <input type="text" id="new-company-name" placeholder="e.g. Acme Construction Ltd" />
+    </div>
+    <div class="modal-field">
+      <label>Company Type</label>
+      <input type="text" id="new-company-type" placeholder="e.g. Civil Engineering Contractor" />
+    </div>
+    <div class="modal-field">
+      <label>Colour</label>
+      <div class="modal-color-row" id="color-swatches"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn" onclick="closeAddCompanyModal()">Cancel</button>
+      <button class="mbtn primary" onclick="addCompany()">Add Company</button>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGE USERS MODAL -->
+<div id="manage-users-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-title">Manage Users</div>
+    <div class="modal-subtitle">User accounts and access control</div>
+    <div class="user-list" id="user-list-display"></div>
+    <div style="border-top:1px solid var(--border);padding-top:20px;margin-top:8px">
+      <div class="modal-subtitle" style="margin-bottom:14px">Add New User</div>
+      <div class="modal-field">
+        <label>Username</label>
+        <input type="text" id="new-user-name" placeholder="e.g. shaun" />
+      </div>
+      <div class="modal-field">
+        <label>Passcode</label>
+        <input type="password" id="new-user-pass" placeholder="Enter passcode" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn" onclick="closeManageUsersModal()">Close</button>
+      <button class="mbtn primary" onclick="addUser()">Add User</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  CONSTANTS
+// ═══════════════════════════════════════════════════
+const PORTAL_KEY    = 'group_portal_v1';
+const APP_FILE      = 'app.html';
+const PERSONAL_FILE = 'personal.html';
+
+const PALETTE = ['#3b82f6','#8b5cf6','#10b981','#ef4444','#f59e0b','#06b6d4','#f97316','#ec4899','#84cc16','#6366f1'];
+
+const DEFAULT_COMPANIES = [
+  { id:'fernbank', name:'Fernbank Construction Ltd', type:'Main Contractor', color:'#3b82f6' },
+  { id:'mcm',      name:'MCM & Sons Ltd',            type:'Subcontractor',   color:'#8b5cf6' },
+  { id:'sotb',     name:'SOTB Contacts Ltd',          type:'Consultancy',     color:'#10b981' }
+];
+
+const DEFAULT_USERS = [
+  { username:'admin', passcode:'1234', role:'Administrator' }
+];
+
+// ═══════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════
+let state = {
+  companies:     [...DEFAULT_COMPANIES],
+  users:         [...DEFAULT_USERS],
+  currentUser:   null,
+  activeCompany: null,
+  activePersonal:false,
+  selectedColor: PALETTE[0]
+};
+
+// ═══════════════════════════════════════════════════
+//  PERSISTENCE
+// ═══════════════════════════════════════════════════
+function saveState() {
+  try {
+    localStorage.setItem(PORTAL_KEY, JSON.stringify({ companies: state.companies, users: state.users }));
+  } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(PORTAL_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (Array.isArray(saved.companies) && saved.companies.length > 0) {
+        state.companies = saved.companies;
+      }
+      if (Array.isArray(saved.users) && saved.users.length > 0) {
+        state.users = saved.users;
+      }
+    }
+  } catch(e) {
+    localStorage.removeItem(PORTAL_KEY);
+  }
+  // Guarantee admin/1234 always works as master key
+  if (!Array.isArray(state.users) || state.users.length === 0) {
+    state.users = [...DEFAULT_USERS];
+  }
+  const adminExists = state.users.some(u => u.username === 'admin' && String(u.passcode).trim() === '1234');
+  if (!adminExists) {
+    state.users.unshift({ username:'admin', passcode:'1234', role:'Administrator' });
+  }
+}
+
+function resetPortalState() {
+  if (confirm('This will reset all portal settings (companies list, users) back to defaults.\n\nYour financial planner data will NOT be lost.\n\nContinue?')) {
+    localStorage.removeItem(PORTAL_KEY);
+    state.companies    = [...DEFAULT_COMPANIES];
+    state.users        = [...DEFAULT_USERS];
+    document.getElementById('login-user').value = 'admin';
+    document.getElementById('login-pass').value = '1234';
+    document.getElementById('login-error').classList.remove('show');
+    document.getElementById('login-pass').focus();
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  DATA HELPERS
+// ═══════════════════════════════════════════════════
+function getCompanyData(companyId) {
+  try {
+    const raw = localStorage.getItem('planner_v1_' + companyId);
+    return raw ? JSON.parse(raw) : null;
+  } catch(e) { return null; }
+}
+
+function getPersonalData(username) {
+  try {
+    const raw = localStorage.getItem('personal_planner_v1_' + username);
+    return raw ? JSON.parse(raw) : null;
+  } catch(e) { return null; }
+}
+
+function fmt(n) {
+  n = n || 0;
+  const abs = Math.abs(n);
+  const sign = n < 0 ? '-' : '';
+  if (abs >= 1e6) return sign + '£' + (abs/1e6).toFixed(2) + 'm';
+  if (abs >= 1e3) return sign + '£' + (abs/1e3).toFixed(1) + 'k';
+  return sign + '£' + abs.toFixed(0);
+}
+
+function calcBusinessMetrics(data) {
+  if (!data || !Array.isArray(data.items)) return { income:0, expense:0, net:0, balance:0, loans:0, txCount:0 };
+  const income  = data.items.filter(i => i.type === 'income').reduce((s,i)  => s + (i.amount || 0), 0);
+  const expense = data.items.filter(i => i.type === 'expense').reduce((s,i) => s + (i.amount || 0), 0);
+  const loans   = (data.loans || []).reduce((s,l) => s + (l.remainingBalance || 0), 0);
+  const opening = data.openingBalance || 0;
+  const net     = income - expense;
+  const balance = opening + net;
+  return { income, expense, net, balance, loans, txCount: data.items.length };
+}
+
+function calcPersonalMetrics(data) {
+  if (!data || !Array.isArray(data.items)) return { income:0, expense:0, net:0, balance:0, loans:0, txCount:0, bsDone:0, bsTotal:7, bsProgress:0, userName:'' };
+  const income  = data.items.filter(i => i.type === 'income').reduce((s,i)  => s + (i.amount || 0), 0);
+  const expense = data.items.filter(i => i.type === 'expense').reduce((s,i) => s + (i.amount || 0), 0);
+  const loans   = (data.loans || []).reduce((s,l) => s + (l.remainingBalance || 0), 0);
+  const opening = data.openingBalance || 0;
+  const net     = income - expense;
+  const balance = opening + net;
+  const bs      = data.babysteps || {};
+  const bsDone  = Object.values(bs).filter(v => v === 'done').length;
+  const bsProgress = Math.round((bsDone / 7) * 100);
+  return { income, expense, net, balance, loans, txCount: data.items.length, bsDone, bsTotal:7, bsProgress, userName: data.userName || '' };
+}
+
+function healthScore(m, type) {
+  if (m.txCount === 0 && (type !== 'personal' || m.bsDone === 0)) return 50;
+  let h = 50;
+  if (m.net > 0) h = Math.min(100, 60 + (m.net / Math.max(m.income, 1)) * 40);
+  else           h = Math.max(10,  50 + (m.net / Math.max(m.expense, 1)) * 40);
+  if (type === 'personal') h = Math.min(100, h + m.bsDone * 5);
+  return Math.round(h);
+}
+
+function healthStyle(score) {
+  if (score >= 70) return { color:'var(--green2)', label: 'Healthy' };
+  if (score >= 40) return { color:'var(--amber2)', label: 'Monitor' };
+  return { color:'var(--red2)', label: 'At Risk' };
+}
+
+// ═══════════════════════════════════════════════════
+//  LOGIN / LOGOUT
+// ═══════════════════════════════════════════════════
+function attemptLogin() {
+  const user = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value.trim();
+  if (!user || !pass) return;
+
+  const match = state.users.find(u =>
+    u.username.toLowerCase().trim() === user.toLowerCase() &&
+    String(u.passcode).trim() === pass
+  );
+
+  if (match) {
+    state.currentUser = match;
+    document.getElementById('login-error').classList.remove('show');
+    document.getElementById('login-user').classList.remove('error');
+    document.getElementById('login-pass').classList.remove('error');
+    document.getElementById('login-screen').style.animation = 'fadeOut 0.25s ease forwards';
+    setTimeout(() => {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('portal').classList.remove('hidden');
+      document.getElementById('current-user-display').textContent = match.username;
+      document.getElementById('user-avatar-initial').textContent  = match.username.charAt(0).toUpperCase();
+      renderPortal();
+    }, 250);
+  } else {
+    document.getElementById('login-error').classList.add('show');
+    document.getElementById('login-user').classList.add('error');
+    document.getElementById('login-pass').classList.add('error');
+    document.getElementById('login-pass').value = '';
+    setTimeout(() => {
+      document.getElementById('login-user').classList.remove('error');
+      document.getElementById('login-pass').classList.remove('error');
+    }, 400);
+  }
+}
+
+function logout() {
+  state.currentUser    = null;
+  state.activeCompany  = null;
+  state.activePersonal = false;
+  document.getElementById('app-frame').src = '';
+  document.getElementById('portal').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('login-screen').style.animation = 'fadeIn 0.3s ease';
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    if (!document.getElementById('login-screen').classList.contains('hidden')) attemptLogin();
+  }
+});
+
+// ═══════════════════════════════════════════════════
+//  PORTAL RENDER
+// ═══════════════════════════════════════════════════
+function renderPortal() {
+  renderTabs();
+  showExecDashboard();
+}
+
+function renderTabs() {
+  const container = document.getElementById('company-tabs');
+  container.innerHTML = '';
+
+  // Overview tab
+  const ot = document.createElement('button');
+  ot.className = 'company-tab' + (!state.activeCompany && !state.activePersonal ? ' active' : '');
+  ot.innerHTML = '<span class="tab-dot" style="background:#60a5fa"></span>Overview';
+  ot.onclick   = () => showExecDashboard();
+  container.appendChild(ot);
+
+  // Company tabs
+  state.companies.forEach(c => {
+    const tab = document.createElement('button');
+    tab.className = 'company-tab' + (state.activeCompany === c.id ? ' active' : '');
+    tab.innerHTML = `<span class="tab-dot" style="background:${c.color}"></span>${c.name}<span class="tab-remove" onclick="event.stopPropagation();removeCompanyConfirm('${c.id}')">✕</span>`;
+    tab.onclick   = () => openCompany(c.id);
+    container.appendChild(tab);
+  });
+
+  // Personal button highlight
+  const pb = document.getElementById('personal-tab-btn');
+  if (pb) pb.classList.toggle('active', state.activePersonal);
+
+  // Overview button highlight
+  const ob = document.getElementById('exec-dash-btn');
+  if (ob) ob.classList.toggle('active', !state.activeCompany && !state.activePersonal);
+}
+
+// ═══════════════════════════════════════════════════
+//  EXEC DASHBOARD
+// ═══════════════════════════════════════════════════
+function showExecDashboard() {
+  state.activeCompany  = null;
+  state.activePersonal = false;
+  document.getElementById('exec-dashboard').classList.remove('hidden');
+  document.getElementById('app-container').classList.add('hidden');
+  updateExecDashboard();
+  renderTabs();
+}
+
+function updateExecDashboard() {
+  // Timestamp
+  const ts = new Date();
+  document.getElementById('exec-timestamp').textContent =
+    'Refreshed ' + ts.toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'}) +
+    ' ' + ts.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'});
+
+  // Group KPIs
+  let totalIncome = 0, totalExpense = 0, totalBalance = 0, totalLoans = 0, totalTx = 0;
+  state.companies.forEach(c => {
+    const m = calcBusinessMetrics(getCompanyData(c.id));
+    totalIncome   += m.income;
+    totalExpense  += m.expense;
+    totalBalance  += m.balance;
+    totalLoans    += m.loans;
+    totalTx       += m.txCount;
+  });
+  const totalNet = totalIncome - totalExpense;
+
+  document.getElementById('group-kpi-bar').innerHTML = `
+    <div class="gkpi income">
+      <div class="gkpi-label">Group Income</div>
+      <div class="gkpi-val" style="color:var(--green2)">${fmt(totalIncome)}</div>
+      <div class="gkpi-sub">Across ${state.companies.length} entities</div>
+    </div>
+    <div class="gkpi expense">
+      <div class="gkpi-label">Group Expenditure</div>
+      <div class="gkpi-val" style="color:var(--red2)">${fmt(totalExpense)}</div>
+      <div class="gkpi-sub">${totalTx} total transactions</div>
+    </div>
+    <div class="gkpi ${totalNet >= 0 ? 'net-pos' : 'net-neg'}">
+      <div class="gkpi-label">Group Net Position</div>
+      <div class="gkpi-val" style="color:${totalNet >= 0 ? 'var(--accent2)' : 'var(--red2)'}">${totalNet >= 0 ? '+' : ''}${fmt(totalNet)}</div>
+      <div class="gkpi-sub">${totalNet >= 0 ? 'Surplus' : 'Deficit'} position</div>
+    </div>
+    <div class="gkpi balance">
+      <div class="gkpi-label">Consolidated Balance</div>
+      <div class="gkpi-val" style="color:var(--amber2)">${fmt(totalBalance)}</div>
+      <div class="gkpi-sub">Opening + net combined</div>
+    </div>
+    <div class="gkpi loans">
+      <div class="gkpi-label">Total Loan Exposure</div>
+      <div class="gkpi-val" style="color:#a78bfa">${fmt(totalLoans)}</div>
+      <div class="gkpi-sub">Outstanding across group</div>
+    </div>
+  `;
+
+  // Business health cards
+  const grid = document.getElementById('company-health-grid');
+  grid.innerHTML = '';
+  if (state.companies.length === 0) {
+    grid.innerHTML = '<div class="hcard-empty" style="grid-column:1/-1">No companies registered. Click <strong>+ Company</strong> to add one.</div>';
+  } else {
+    state.companies.forEach(c => {
+      const m = calcBusinessMetrics(getCompanyData(c.id));
+      const hs = healthScore(m, 'business');
+      const hst = healthStyle(hs);
+      const hasData = m.txCount > 0;
+      const card = document.createElement('div');
+      card.className = 'health-card';
+      card.innerHTML = `
+        <div class="hcard-header">
+          <div class="hcard-logo" style="background:linear-gradient(135deg,${c.color}99,${c.color})">${c.name.charAt(0)}</div>
+          <div>
+            <div class="hcard-name">${c.name}</div>
+            <div class="hcard-type">${c.type || 'Construction Entity'}</div>
+          </div>
+          <div class="hcard-status">
+            <div class="status-dot" style="background:${hst.color}"></div>
+            <span style="color:${hst.color}">${hst.label}</span>
+          </div>
+        </div>
+        ${hasData ? `
+        <div class="hcard-body">
+          <div class="hcard-metric"><div class="hcard-metric-label">Income</div><div class="hcard-metric-val" style="color:var(--green2)">${fmt(m.income)}</div></div>
+          <div class="hcard-metric"><div class="hcard-metric-label">Expenditure</div><div class="hcard-metric-val" style="color:var(--red2)">${fmt(m.expense)}</div></div>
+          <div class="hcard-metric"><div class="hcard-metric-label">Net Position</div><div class="hcard-metric-val" style="color:${m.net>=0?'var(--accent2)':'var(--red2)'}">${m.net>=0?'+':''}${fmt(m.net)}</div></div>
+          <div class="hcard-metric"><div class="hcard-metric-label">Balance</div><div class="hcard-metric-val" style="color:var(--amber2)">${fmt(m.balance)}</div></div>
+          ${m.loans > 0 ? `<div class="hcard-metric"><div class="hcard-metric-label">Loan Exposure</div><div class="hcard-metric-val" style="color:#a78bfa">${fmt(m.loans)}</div></div>` : ''}
+          <div class="hcard-metric"><div class="hcard-metric-label">Transactions</div><div class="hcard-metric-val" style="color:var(--text-dim)">${m.txCount}</div></div>
+        </div>` : '<div class="hcard-empty">No data yet. Open the planner to add transactions.</div>'}
+        <div class="hcard-footer">
+          <div class="hcard-health-bar"><div class="hcard-health-fill" style="width:${hs}%;background:${hst.color}"></div></div>
+          <div class="hcard-health-label">${hs}% health</div>
+          <button class="hcard-open-btn" onclick="openCompany('${c.id}')">Open →</button>
+        </div>
+      `;
+      card.querySelector('.hcard-header').addEventListener('click', () => openCompany(c.id));
+      grid.appendChild(card);
+    });
+  }
+
+  // Personal health cards
+  const pgrid = document.getElementById('personal-health-grid');
+  pgrid.innerHTML = '';
+  state.users.forEach(u => {
+    const m = calcPersonalMetrics(getPersonalData(u.username));
+    const hs = healthScore(m, 'personal');
+    const hst = healthStyle(hs);
+    const hasData = m.txCount > 0 || m.bsDone > 0;
+    const displayName = m.userName || u.username;
+    const card = document.createElement('div');
+    card.className = 'health-card';
+    card.innerHTML = `
+      <div class="hcard-header">
+        <div class="hcard-logo" style="background:linear-gradient(135deg,#0891b2,#22d3ee)">${displayName.charAt(0).toUpperCase()}</div>
+        <div>
+          <div class="hcard-name">${displayName}</div>
+          <div class="hcard-type">Personal Finance · ${u.role || 'User'}</div>
+        </div>
+        <div class="hcard-status">
+          <div class="status-dot" style="background:${hst.color}"></div>
+          <span style="color:${hst.color}">${hst.label}</span>
+        </div>
+      </div>
+      ${hasData ? `
+      <div class="hcard-body">
+        <div class="hcard-metric"><div class="hcard-metric-label">Income</div><div class="hcard-metric-val" style="color:var(--green2)">${fmt(m.income)}</div></div>
+        <div class="hcard-metric"><div class="hcard-metric-label">Expenditure</div><div class="hcard-metric-val" style="color:var(--red2)">${fmt(m.expense)}</div></div>
+        <div class="hcard-metric"><div class="hcard-metric-label">Net Position</div><div class="hcard-metric-val" style="color:${m.net>=0?'var(--accent2)':'var(--red2)'}">${m.net>=0?'+':''}${fmt(m.net)}</div></div>
+        <div class="hcard-metric"><div class="hcard-metric-label">Baby Steps</div><div class="hcard-metric-val" style="color:var(--teal2)">${m.bsDone}/${m.bsTotal} done</div></div>
+        ${m.loans > 0 ? `<div class="hcard-metric"><div class="hcard-metric-label">Loan Exposure</div><div class="hcard-metric-val" style="color:#a78bfa">${fmt(m.loans)}</div></div>` : ''}
+        <div class="hcard-metric"><div class="hcard-metric-label">Transactions</div><div class="hcard-metric-val" style="color:var(--text-dim)">${m.txCount}</div></div>
+      </div>` : '<div class="hcard-empty">No personal data yet. Click Open to get started.</div>'}
+      <div class="hcard-footer">
+        ${m.bsDone > 0 ? `
+          <div style="flex:1">
+            <div class="hcard-health-bar"><div class="hcard-health-fill" style="width:${m.bsProgress}%;background:linear-gradient(90deg,#0891b2,#22d3ee)"></div></div>
+            <div style="font-family:var(--mono);font-size:0.52rem;color:var(--text-muted);margin-top:3px">Baby Steps ${m.bsProgress}% complete</div>
+          </div>` : `<div class="hcard-health-bar"><div class="hcard-health-fill" style="width:${hs}%;background:${hst.color}"></div></div>`}
+        <div class="hcard-health-label">${hs}% health</div>
+        <button class="hcard-open-btn" style="border-color:rgba(34,211,238,0.3);color:var(--teal2)" onclick="openPersonalPlannerForUser('${u.username}')">Open →</button>
+      </div>
+    `;
+    pgrid.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════
+function openCompany(companyId) {
+  const c = state.companies.find(x => x.id === companyId);
+  if (!c) return;
+  state.activeCompany  = companyId;
+  state.activePersonal = false;
+  document.getElementById('exec-dashboard').classList.add('hidden');
+  document.getElementById('app-container').classList.remove('hidden');
+  const params = new URLSearchParams({ company: c.id, name: c.name, initial: c.name.charAt(0).toUpperCase() });
+  document.getElementById('app-frame').src = APP_FILE + '?' + params.toString();
+  renderTabs();
+}
+
+function openPersonalPlanner() {
+  if (!state.currentUser) return;
+  openPersonalPlannerForUser(state.currentUser.username);
+}
+
+function openPersonalPlannerForUser(username) {
+  state.activeCompany  = null;
+  state.activePersonal = true;
+  document.getElementById('exec-dashboard').classList.add('hidden');
+  document.getElementById('app-container').classList.remove('hidden');
+  const params = new URLSearchParams({ user: username, displayName: username });
+  document.getElementById('app-frame').src = PERSONAL_FILE + '?' + params.toString();
+  renderTabs();
+}
+
+document.getElementById('app-frame').addEventListener('load', () => {
+  if (!state.activeCompany && !state.activePersonal) updateExecDashboard();
+});
+
+// ═══════════════════════════════════════════════════
+//  COMPANY MANAGEMENT
+// ═══════════════════════════════════════════════════
+function openAddCompanyModal() {
+  document.getElementById('new-company-name').value = '';
+  document.getElementById('new-company-type').value = '';
+  state.selectedColor = PALETTE[state.companies.length % PALETTE.length];
+  renderColorSwatches();
+  document.getElementById('add-company-modal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('new-company-name').focus(), 50);
+}
+function closeAddCompanyModal() { document.getElementById('add-company-modal').classList.add('hidden'); }
+
+function renderColorSwatches() {
+  document.getElementById('color-swatches').innerHTML = PALETTE.map(c =>
+    `<div class="color-swatch ${c === state.selectedColor ? 'selected' : ''}" style="background:${c}" onclick="selectColor('${c}')"></div>`
+  ).join('');
+}
+function selectColor(color) { state.selectedColor = color; renderColorSwatches(); }
+
+function addCompany() {
+  const name = document.getElementById('new-company-name').value.trim();
+  if (!name) { document.getElementById('new-company-name').focus(); return; }
+  const type = document.getElementById('new-company-type').value.trim();
+  const id   = name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').substring(0,30) + '_' + Date.now().toString(36);
+  state.companies.push({ id, name, type, color: state.selectedColor });
+  saveState();
+  closeAddCompanyModal();
+  renderTabs();
+  if (!state.activeCompany && !state.activePersonal) updateExecDashboard();
+}
+
+function removeCompanyConfirm(companyId) {
+  const c = state.companies.find(x => x.id === companyId);
+  if (!c) return;
+  if (!confirm(`Remove "${c.name}" from the portal?\n\nFinancial data remains in browser storage.`)) return;
+  state.companies = state.companies.filter(x => x.id !== companyId);
+  if (state.activeCompany === companyId) showExecDashboard();
+  saveState();
+  renderTabs();
+  if (!state.activeCompany && !state.activePersonal) updateExecDashboard();
+}
+
+// ═══════════════════════════════════════════════════
+//  USER MANAGEMENT
+// ═══════════════════════════════════════════════════
+function openManageUsersModal() {
+  renderUserList();
+  document.getElementById('new-user-name').value = '';
+  document.getElementById('new-user-pass').value = '';
+  document.getElementById('manage-users-modal').classList.remove('hidden');
+}
+function closeManageUsersModal() { document.getElementById('manage-users-modal').classList.add('hidden'); }
+
+function renderUserList() {
+  document.getElementById('user-list-display').innerHTML = state.users.map((u, i) => `
+    <div class="user-row">
+      <div class="user-avatar" style="width:28px;height:28px;font-size:0.65rem">${u.username.charAt(0).toUpperCase()}</div>
+      <div class="user-row-name">${u.username}</div>
+      <div class="user-row-role">${u.role || 'User'}</div>
+      ${state.users.length > 1
+        ? `<button class="mbtn danger" style="padding:4px 10px;font-size:0.6rem" onclick="removeUser(${i})">Remove</button>`
+        : '<span style="font-family:var(--mono);font-size:0.55rem;color:var(--text-muted)">Last user</span>'}
+    </div>
+  `).join('');
+}
+
+function addUser() {
+  const username = document.getElementById('new-user-name').value.trim();
+  const passcode = document.getElementById('new-user-pass').value.trim();
+  if (!username || !passcode) return;
+  if (state.users.find(u => u.username.toLowerCase() === username.toLowerCase())) {
+    alert('A user with that username already exists.');
+    return;
+  }
+  state.users.push({ username, passcode, role:'User' });
+  saveState();
+  renderUserList();
+  document.getElementById('new-user-name').value = '';
+  document.getElementById('new-user-pass').value = '';
+}
+
+function removeUser(index) {
+  if (state.users.length <= 1) return;
+  if (state.currentUser && state.users[index].username === state.currentUser.username) {
+    alert('You cannot remove your own account.');
+    return;
+  }
+  state.users.splice(index, 1);
+  saveState();
+  renderUserList();
+}
+
+// ═══════════════════════════════════════════════════
+//  KEYBOARD SHORTCUTS & EVENTS
+// ═══════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeAddCompanyModal(); closeManageUsersModal(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Home') { e.preventDefault(); showExecDashboard(); }
+});
+document.getElementById('add-company-modal').addEventListener('click', function(e) { if (e.target === this) closeAddCompanyModal(); });
+document.getElementById('manage-users-modal').addEventListener('click', function(e) { if (e.target === this) closeManageUsersModal(); });
+
+setInterval(() => {
+  if (!state.activeCompany && !state.activePersonal && state.currentUser) updateExecDashboard();
+}, 30000);
+
+// ═══════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════
+if (new URLSearchParams(window.location.search).get('reset') === '1') {
+  localStorage.removeItem(PORTAL_KEY);
+  window.history.replaceState({}, '', window.location.pathname);
+}
+loadState();
+</script>
+
+<!-- PWA Install Banner -->
+<div id="pwa-banner" style="display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2000;background:#0d1626;border:1px solid rgba(59,130,246,0.4);border-radius:14px;padding:14px 20px;display:none;align-items:center;gap:14px;box-shadow:0 8px 32px rgba(0,0,0,0.5);font-family:'IBM Plex Mono',monospace;min-width:300px;max-width:90vw">
+  <div style="width:36px;height:36px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">G</div>
+  <div style="flex:1">
+    <div style="font-size:0.72rem;font-weight:700;color:#e2eaf5">Install Group Portal</div>
+    <div style="font-size:0.58rem;color:#3d5068;margin-top:2px">Add to home screen for offline use</div>
+  </div>
+  <button id="pwa-install-btn" style="background:linear-gradient(135deg,#1d4ed8,#3b82f6);border:none;border-radius:8px;color:#fff;font-family:inherit;font-size:0.65rem;font-weight:700;padding:7px 14px;cursor:pointer;white-space:nowrap">Install</button>
+  <button onclick="document.getElementById('pwa-banner').style.display='none'" style="background:none;border:none;color:#3d5068;cursor:pointer;font-size:1rem;padding:2px 4px">✕</button>
+</div>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('SW registered:', reg.scope))
+      .catch(err => console.log('SW failed:', err));
+  });
+}
+
+// ── PWA Install Prompt ────────────────────────────────────
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('pwa-banner');
+  if (banner) { banner.style.display = 'flex'; }
+});
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('pwa-install-btn');
+  if (btn) {
+    btn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const result = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('pwa-banner').style.display = 'none';
+    });
+  }
+});
+window.addEventListener('appinstalled', () => {
+  const banner = document.getElementById('pwa-banner');
+  if (banner) banner.style.display = 'none';
+  deferredPrompt = null;
+});
+</script>
+</body>
+</html>
